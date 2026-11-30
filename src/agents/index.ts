@@ -4,6 +4,7 @@ import imageGenAIAgent from "./image_genai_agent.js";
 import imageOpenaiAgent from "./image_openai_agent.js";
 import imageReplicateAgent from "./image_replicate_agent.js";
 import tavilySearchAgent from "./tavily_agent.js";
+import keenableSearchAgent from "./keenable_agent.js";
 import movieGenAIAgent from "./movie_genai_agent.js";
 import movieReplicateAgent from "./movie_replicate_agent.js";
 import mediaMockAgent from "./media_mock_agent.js";
@@ -35,6 +36,7 @@ export {
   imageOpenaiAgent,
   imageReplicateAgent,
   tavilySearchAgent,
+  keenableSearchAgent,
   movieGenAIAgent,
   movieReplicateAgent,
   mediaMockAgent,
