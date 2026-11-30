@@ -9,6 +9,7 @@ import { openAIAgent } from "@graphai/openai_agent";
 import * as agents from "@graphai/vanilla";
 
 import tavilySearchAgent from "../agents/tavily_agent.js";
+import keenableSearchAgent, { researchSearchAgentName } from "../agents/keenable_agent.js";
 import { cliLoadingPlugin } from "../utils/plugins.js";
 import { searchQueryPrompt, reflectionPrompt, finalAnswerPrompt } from "../utils/prompt.js";
 import { createUsageCallback } from "../utils/usage_callback.js";
@@ -128,8 +129,8 @@ const graphData = {
             },
             graph: {
               nodes: {
-                tavilySearchAgent: {
-                  agent: "tavilySearchAgent",
+                webSearchAgent: {
+                  agent: researchSearchAgentName(),
                   inputs: {
                     query: ":row",
                   },
@@ -140,7 +141,7 @@ const graphData = {
                 result: {
                   agent: "copyAgent",
                   inputs: {
-                    results: ":tavilySearchAgent.results",
+                    results: ":webSearchAgent.results",
                   },
                   params: {
                     namedKey: "results",
@@ -278,12 +279,12 @@ export const deepResearch = async (usageCollector?: UsageCollectorAPI) => {
     },
   ];
 
-  const graph = new GraphAI(graphData, { ...vanillaAgents, openAIAgent, textInputAgent, tavilySearchAgent }, { agentFilters });
+  const graph = new GraphAI(graphData, { ...vanillaAgents, openAIAgent, textInputAgent, tavilySearchAgent, keenableSearchAgent }, { agentFilters });
 
   graph.injectValue("maxRetries", 3);
   graph.registerCallback(cliLoadingPlugin({ nodeId: "searchQueryAgent", message: "Generating search queries..." }));
   graph.registerCallback(cliLoadingPlugin({ nodeId: "reflectionAgent", message: "Analyzing search results..." }));
-  graph.registerCallback(cliLoadingPlugin({ nodeId: "tavilySearchAgent", message: "Searching..." }));
+  graph.registerCallback(cliLoadingPlugin({ nodeId: "webSearchAgent", message: "Searching..." }));
   graph.registerCallback(cliLoadingPlugin({ nodeId: "finalAnswer", message: "Generating final answer..." }));
   graph.registerCallback(createUsageCallback(usageCollector));
 

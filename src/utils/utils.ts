@@ -101,7 +101,7 @@ export const settings2GraphAIConfig = (
   // TODO
   // browserlessAgent
   // geminiAgent, groqAgent for tool
-  // TAVILY_API_KEY ( for deep research)
+  // KEENABLE_API_KEY or TAVILY_API_KEY ( for deep research)
 
   return deepClean(config) ?? {};
 };
