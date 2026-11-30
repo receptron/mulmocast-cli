@@ -27,6 +27,7 @@ test("keenableSearchAgent maps Keenable results to title/url/content", async (t)
   assert.equal(calls[0].url, "https://api.keenable.ai/v1/search");
   assert.equal((calls[0].init?.headers as Record<string, string>)["X-API-Key"], "k-key");
   assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { query: "q", mode: "realtime", max_results: 3 });
+  assert.ok(calls[0].init?.signal instanceof AbortSignal);
   assert.deepEqual(result, {
     query: "q",
     results: [{ title: "T", url: "https://example.com", content: "S", published_date: "2026-11-01" }],
@@ -39,5 +40,16 @@ test("keenableSearchAgent surfaces HTTP errors", async (t) => {
   await assert.rejects(
     keenableSearchAgentInfo.agent({ ...agentCallContext, params: { apiKey: "bad" }, namedInputs: { query: "q" } }),
     /Keenable search failed: HTTP 401/,
+  );
+});
+
+test("keenableSearchAgent reports request timeouts through the same error path", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  });
+
+  await assert.rejects(
+    keenableSearchAgentInfo.agent({ ...agentCallContext, params: { apiKey: "k" }, namedInputs: { query: "q" } }),
+    /Keenable search failed: The operation was aborted due to timeout/,
   );
 });

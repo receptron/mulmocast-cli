@@ -2,6 +2,7 @@ import { AgentFunction, AgentFunctionInfo, assert, DefaultConfigData } from "gra
 import { apiKeyMissingError, agentGenerationError } from "../utils/error_cause.js";
 
 const KEENABLE_SEARCH_URL = "https://api.keenable.ai/v1/search";
+const KEENABLE_SEARCH_TIMEOUT_MS = 60_000;
 
 type KeenableSearchInputs = {
   query: string;
@@ -63,6 +64,7 @@ export const keenableSearchAgent: AgentFunction<KeenableSearchParams, KeenableSe
       method: "POST",
       headers: { "Content-Type": "application/json", "X-API-Key": String(apiKey) },
       body: JSON.stringify({ query, mode: params?.mode ?? "realtime", max_results: params?.max_results ?? 5 }),
+      signal: AbortSignal.timeout(KEENABLE_SEARCH_TIMEOUT_MS),
     });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
