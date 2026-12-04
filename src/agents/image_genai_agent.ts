@@ -26,6 +26,7 @@ import { ASPECT_RATIOS, PRO_ASPECT_RATIOS } from "../types/const.js";
 import type { AgentBufferResult, ImageAgentInputs, ImageAgentParams, GenAIImageAgentConfig } from "../types/agent.js";
 import type { AgentUsage } from "../types/usage.js";
 import { GoogleGenAI, PersonGeneration, GenerateContentResponse } from "@google/genai";
+import { GEMINI_API_VERSION } from "../utils/genai_client.js";
 
 // Per-request timeout so a stalled GenAI image call rejects (and GraphAI retry
 // can recover) instead of hanging. Generous vs. normal generation time.
@@ -133,7 +134,7 @@ export const imageGenAIAgent: AgentFunction<ImageAgentParams, AgentBufferResult,
             },
           );
         }
-        return new GoogleGenAI({ apiKey, httpOptions: { timeout: GENAI_REQUEST_TIMEOUT_MS } });
+        return new GoogleGenAI({ apiKey, apiVersion: GEMINI_API_VERSION, httpOptions: { timeout: GENAI_REQUEST_TIMEOUT_MS } });
       })();
 
   if (isGeminiImageModel(model)) {

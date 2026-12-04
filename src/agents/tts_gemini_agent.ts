@@ -1,6 +1,7 @@
 import { GraphAILogger } from "graphai";
 import type { AgentFunction, AgentFunctionInfo } from "graphai";
 import { GoogleGenAI, type GenerateContentConfig } from "@google/genai";
+import { GEMINI_API_VERSION } from "../utils/genai_client.js";
 
 import { provider2TTSAgent } from "../types/provider2agent.js";
 import {
@@ -111,7 +112,7 @@ export const ttsGeminiAgent: AgentFunction<GoogleTTSAgentParams, AgentBufferResu
 
   const geminiResult: GeminiAudio | AgentErrorResult = await (async () => {
     try {
-      const ai: GeminiTtsClient = new GoogleGenAI({ apiKey, httpOptions: { timeout: GENAI_REQUEST_TIMEOUT_MS } });
+      const ai: GeminiTtsClient = new GoogleGenAI({ apiKey, apiVersion: GEMINI_API_VERSION, httpOptions: { timeout: GENAI_REQUEST_TIMEOUT_MS } });
       const request = { model: model ?? provider2TTSAgent.gemini.defaultModel, text, voice: voice ?? provider2TTSAgent.gemini.defaultVoice, instructions };
       return await generateGeminiTts(ai, request);
     } catch (e) {

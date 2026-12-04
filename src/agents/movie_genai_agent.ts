@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { GraphAILogger, sleep } from "graphai";
 import type { AgentFunction, AgentFunctionInfo } from "graphai";
 import { GoogleGenAI, PersonGeneration, VideoGenerationReferenceType } from "@google/genai";
+import { GEMINI_API_VERSION } from "../utils/genai_client.js";
 import type { GenerateVideosOperation, GenerateVideosResponse, Video as GenAIVideo } from "@google/genai";
 import {
   apiKeyMissingError,
@@ -320,7 +321,7 @@ export const movieGenAIAgent: AgentFunction<GoogleMovieAgentParams, AgentBufferR
               },
             );
           }
-          return new GoogleGenAI({ apiKey, httpOptions: { timeout: GENAI_REQUEST_TIMEOUT_MS } });
+          return new GoogleGenAI({ apiKey, apiVersion: GEMINI_API_VERSION, httpOptions: { timeout: GENAI_REQUEST_TIMEOUT_MS } });
         })();
 
     if (isGeminiOmniVideoModel(model)) {
