@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.25.0](https://github.com/receptron/mulmocast-cli/releases/tag/2.25.0) (2026-12-05)
+
+- **puppeteer 26** (#1671): mulmocast, `mulmocast-vision` and `avatarscript` all use puppeteer 26 (Chrome 158), so one puppeteer and one Chrome are installed. `mulmocast-vision` moves to `^2.0.0` (2.0.0 is 1.0.12 on puppeteer 26). If you install Chrome by hand (`npx puppeteer browsers install chrome`), run it again after upgrading
+- **Avatars need avatarscript 0.7** (#1671): the `avatarscript` peer range is now `^0.7.1` (was `^0.5.0`). Projects with avatars should run `npm install avatarscript@^0.7.1`. The optional `three` peer (remotion 3D) is now `^0.187.0`
+- **Slides use deck 3** (#1671): `@mulmocast/deck` `^3.0.0` refreshes the default slide look (card rows, type scale, timeline), so rendered slides look different from 2.24.0
+- **`@google/genai` 3** (#1671): the Gemini API clients now ask for `v1beta` explicitly, because genai 3 defaults to `v1`, where the default TTS model (`gemini-3.8-flash-tts`), the `-preview` models and Veo are not available. Vertex AI is unchanged
+- **`@mulmocast/types` 2.25.0**: rebuilt against `@mulmocast/deck` `^3.0.0`, the same range as `mulmocast`
+- `yarn audit` is clean (`minimatch` and `ws` resolutions); dependency updates (#1669, #1671, #1665, #1666, #1667)
+
+📦 **npm**: [`mulmocast@2.25.0`](https://www.npmjs.com/package/mulmocast/v/2.25.0), [`@mulmocast/types@2.25.0`](https://www.npmjs.com/package/@mulmocast/types/v/2.25.0)
+
 ## [2.24.0](https://github.com/receptron/mulmocast-cli/releases/tag/2.24.0) (2026-10-27)
 
 - **Singing avatars: a beat's voice from a JingleScript score** (#1657): `beat.audio` accepts `{ "type": "jinglescript", "score": { … } }`, a third kind next to `audio` and `midi`. The score is rendered (and cached by its hash) and used as the beat's voice instead of TTS; a track with `"sing": { "engine": "neutrino" }` is sung by your local NEUTRINO (`NEUTRINO_DIR`, default `/Applications/NEUTRINO`). The beat's `text` stays the words, so captions and avatar lip sync follow the lyrics. Sample: [`scripts/test/test_avatar_singing.json`](https://github.com/receptron/mulmocast-cli/blob/main/scripts/test/test_avatar_singing.json)
