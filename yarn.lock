@@ -847,14 +847,6 @@
     modern-tar "^0.8.6"
     yargs "^18.0.0"
 
-"@puppeteer/browsers@3.3.1":
-  version "3.3.1"
-  resolved "https://registry.yarnpkg.com/@puppeteer/browsers/-/browsers-3.3.1.tgz#de985ef79e13771952a811101976cbbfa22c2419"
-  integrity sha512-uPUGYSnpCmCbCgY+eGXeneCDeLmNOjNxeyyXhxPyYRg/E6ZKQqsNDB+njfrtFqRuv3I/n/Gt1xNc+yeqatR3Xw==
-  dependencies:
-    modern-tar "^0.8.6"
-    yargs "^18.0.0"
-
 "@react-three/fiber@^9.8.2":
   version "9.8.2"
   resolved "https://registry.yarnpkg.com/@react-three/fiber/-/fiber-9.8.2.tgz#c4ca62cec8a2fd51302694d504a6807f82f8e993"
@@ -4798,19 +4790,7 @@ puppeteer-core@25.19.0:
     webdriver-bidi-protocol "1.0.2"
     ws "^8.23.0"
 
-puppeteer-core@26.0.0:
-  version "26.0.0"
-  resolved "https://registry.yarnpkg.com/puppeteer-core/-/puppeteer-core-26.0.0.tgz#dc668fb139cf686605bed0d18c91dab49e10e4bb"
-  integrity sha512-GNnGKv4g7uXepoXMsQGt8ghgongs9MKF/lzN5RDlbpEY0IOY9G46NfHZmw1IcEUyB9ufeAZh+PZ6NdvJkHzvBQ==
-  dependencies:
-    "@puppeteer/browsers" "3.3.1"
-    chromium-bidi "157.0.8090-0"
-    devtools-protocol "0.0.1724436"
-    typed-query-selector "^2.12.4"
-    webdriver-bidi-protocol "1.0.2"
-    ws "^8.23.0"
-
-puppeteer@^25.16.0, puppeteer@^25.3.0:
+puppeteer@^25.16.0, puppeteer@^25.19.0, puppeteer@^25.3.0:
   version "25.19.0"
   resolved "https://registry.yarnpkg.com/puppeteer/-/puppeteer-25.19.0.tgz#5f6bd83c19671325a985122551dea819b65c3cbc"
   integrity sha512-38yJg6bAi6TOfQr/UTKllIVfm5zMWxBzURETCF3mzSylKQr9yUMyLz7YMl2yJCgfkJfhRl+j0qeKtm++X4J68w==
@@ -4821,18 +4801,6 @@ puppeteer@^25.16.0, puppeteer@^25.3.0:
     lilconfig "^3.1.5"
     puppeteer-core "25.19.0"
     typed-query-selector "^2.12.3"
-
-puppeteer@^26.0.0:
-  version "26.0.0"
-  resolved "https://registry.yarnpkg.com/puppeteer/-/puppeteer-26.0.0.tgz#5ee5e1b61619a70f600b5a015f44eede92904d87"
-  integrity sha512-68uLqSYpk1DZ2sSjmlrmnPIACEbyRYSyuKOhl0pCFXcR49wZ5YzaAHBdBnUMwOGj4JBQZcuzWg0+Xz9MLy5F0w==
-  dependencies:
-    "@puppeteer/browsers" "3.3.1"
-    chromium-bidi "157.0.8090-0"
-    devtools-protocol "0.0.1724436"
-    lilconfig "^3.1.5"
-    puppeteer-core "26.0.0"
-    typed-query-selector "^2.12.4"
 
 qified@^0.10.1:
   version "0.10.1"
@@ -5710,7 +5678,7 @@ typed-array-length@^1.0.7:
     possible-typed-array-names "^1.1.0"
     reflect.getprototypeof "^1.0.10"
 
-typed-query-selector@^2.12.3, typed-query-selector@^2.12.4:
+typed-query-selector@^2.12.3:
   version "2.12.4"
   resolved "https://registry.yarnpkg.com/typed-query-selector/-/typed-query-selector-2.12.4.tgz#80517ab8f94c7000c08009e6d56f22d3c06d1176"
   integrity sha512-lF6/OY655DSWZeuNovde8TZhju6QyC0Xtav57b07oZQ1EQvfSowA3+WfLEhvFJOc9sVfAtW5hie1lGIppOqbpQ==
