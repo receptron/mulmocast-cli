@@ -9,6 +9,7 @@ import type { AgentUsage, UsageCollectorAPI } from "../types/usage.js";
 // node's agentId and model from the node's params or the spread response.
 const LLM_AGENT_TO_PROVIDER: Record<string, string> = {
   openAIAgent: "openai",
+  openRouterAgent: "openrouter",
   geminiAgent: "google",
   anthropicAgent: "anthropic",
   groqAgent: "groq",

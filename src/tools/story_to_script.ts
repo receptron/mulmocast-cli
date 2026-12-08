@@ -9,6 +9,7 @@ import { groqAgent } from "@graphai/groq_agent";
 import * as agents from "@graphai/vanilla";
 import { graphDataScriptGeneratePrompt, sceneToBeatsPrompt, storyToScriptInfoPrompt, storyToScriptPrompt } from "../utils/prompt.js";
 import { fileWriteAgent } from "@graphai/vanilla_node_agents";
+import { openRouterAgent } from "../agents/index.js";
 import validateSchemaAgent from "../agents/validate_schema_agent.js";
 import { ZodSchema } from "zod";
 import { llmPair, settings2GraphAIConfig } from "../utils/utils.js";
@@ -308,7 +309,7 @@ export const storyToScript = async ({
   const config = settings2GraphAIConfig(undefined, process.env);
   const graph = new GraphAI(
     graphData,
-    { ...vanillaAgents, openAIAgent, anthropicAgent, geminiAgent, groqAgent, fileWriteAgent, validateSchemaAgent },
+    { ...vanillaAgents, openAIAgent, openRouterAgent, anthropicAgent, geminiAgent, groqAgent, fileWriteAgent, validateSchemaAgent },
     { config },
   );
 

@@ -102,6 +102,7 @@
                 "type": "string",
                 "enum": [
                   "openai",
+                  "openrouter",
                   "google",
                   "gemini",
                   "elevenlabs",
@@ -203,6 +204,7 @@
                       "type": "string",
                       "enum": [
                         "openai",
+                        "openrouter",
                         "google",
                         "gemini",
                         "elevenlabs",
@@ -286,6 +288,7 @@
           "type": "string",
           "enum": [
             "openai",
+            "openrouter",
             "google",
             "replicate",
             "mock"
@@ -2005,6 +2008,7 @@
           "enum": [
             "openai",
             "anthropic",
+            "openrouter",
             "mock"
           ]
         }
@@ -13904,6 +13908,7 @@
                 "type": "string",
                 "enum": [
                   "openai",
+                  "openrouter",
                   "google",
                   "replicate",
                   "mock"
