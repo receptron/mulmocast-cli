@@ -1,15 +1,9 @@
 import test from "node:test";
 import assert from "node:assert";
-import keenableSearchAgentInfo, { researchSearchAgentName } from "../../src/agents/keenable_agent.js";
+import keenableSearchAgentInfo from "../../src/agents/keenable_agent.js";
 import { agentCallContext } from "../fixtures.js";
 
 type FetchInit = Parameters<typeof fetch>[1];
-
-test("researchSearchAgentName prefers Keenable and keeps Tavily for Tavily-only setups", () => {
-  assert.equal(researchSearchAgentName({ KEENABLE_API_KEY: "k", TAVILY_API_KEY: "t" }), "keenableSearchAgent");
-  assert.equal(researchSearchAgentName({ TAVILY_API_KEY: "t" }), "tavilySearchAgent");
-  assert.equal(researchSearchAgentName({}), "keenableSearchAgent");
-});
 
 test("keenableSearchAgent maps Keenable results to title/url/content", async (t) => {
   const calls: { url: string; init: FetchInit }[] = [];
@@ -25,8 +19,8 @@ test("keenableSearchAgent maps Keenable results to title/url/content", async (t)
   });
 
   assert.equal(calls[0].url, "https://api.keenable.ai/v1/search");
-  assert.equal((calls[0].init?.headers as Record<string, string>)["X-API-Key"], "k-key");
-  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { query: "q", mode: "realtime", max_results: 3 });
+  assert.equal(new Headers(calls[0].init?.headers).get("X-API-Key"), "k-key");
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { query: "q", max_results: 3 });
   assert.ok(calls[0].init?.signal instanceof AbortSignal);
   assert.deepEqual(result, {
     query: "q",
@@ -34,12 +28,78 @@ test("keenableSearchAgent maps Keenable results to title/url/content", async (t)
   });
 });
 
-test("keenableSearchAgent surfaces HTTP errors", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => new Response("nope", { status: 401 }));
+test("keenableSearchAgent omits mode by default and sends it when set", async (t) => {
+  const bodies: unknown[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: FetchInit) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return Response.json({ results: [] });
+  });
+
+  await keenableSearchAgentInfo.agent({
+    ...agentCallContext,
+    params: { apiKey: "k" },
+    namedInputs: { query: "q" },
+  });
+  assert.deepEqual(bodies[0], { query: "q", max_results: 5 });
+
+  await keenableSearchAgentInfo.agent({
+    ...agentCallContext,
+    params: { apiKey: "k", mode: "pro" },
+    namedInputs: { query: "q2" },
+  });
+  assert.deepEqual(bodies[1], { query: "q2", max_results: 5, mode: "pro" });
+});
+
+test("keenableSearchAgent skips results without a url", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      results: [{ title: "No URL" }, { title: "Empty URL", url: "" }, { title: "OK", url: "https://example.com", snippet: "x" }],
+    }),
+  );
+
+  const result = await keenableSearchAgentInfo.agent({
+    ...agentCallContext,
+    params: { apiKey: "k" },
+    namedInputs: { query: "q" },
+  });
+
+  assert.equal(result.results.length, 1);
+  assert.equal(result.results[0]?.url, "https://example.com");
+});
+
+test("keenableSearchAgent rejects missing API key", async () => {
+  const env = { ...process.env };
+  delete process.env.KEENABLE_API_KEY;
+
+  await assert.rejects(keenableSearchAgentInfo.agent({ ...agentCallContext, params: {}, namedInputs: { query: "q" } }), /KEENABLE_API_KEY/);
+
+  process.env.KEENABLE_API_KEY = env.KEENABLE_API_KEY;
+});
+
+test("keenableSearchAgent rejects null API responses", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json(null));
+
+  await assert.rejects(
+    keenableSearchAgentInfo.agent({ ...agentCallContext, params: { apiKey: "k" }, namedInputs: { query: "q" } }),
+    /Invalid Keenable API response/,
+  );
+});
+
+test("keenableSearchAgent rejects non-array results", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ results: "not-an-array" }));
+
+  await assert.rejects(
+    keenableSearchAgentInfo.agent({ ...agentCallContext, params: { apiKey: "k" }, namedInputs: { query: "q" } }),
+    /Invalid Keenable API response/,
+  );
+});
+
+test("keenableSearchAgent surfaces HTTP errors with response body", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("invalid api key", { status: 401 }));
 
   await assert.rejects(
     keenableSearchAgentInfo.agent({ ...agentCallContext, params: { apiKey: "bad" }, namedInputs: { query: "q" } }),
-    /Keenable search failed: HTTP 401/,
+    /Keenable search failed: HTTP 401: invalid api key/,
   );
 });
 
