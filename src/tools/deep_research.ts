@@ -56,7 +56,7 @@ export const assertDeepResearchSearchKeys = (env: Record<string, string | undefi
   }
 };
 
-const createGraphData = (webSearchAgentName: DeepResearchSearchAgentName) => ({
+const graphData = {
   version: 0.5,
   nodes: {
     maxRetries: {
@@ -165,7 +165,7 @@ const createGraphData = (webSearchAgentName: DeepResearchSearchAgentName) => ({
             graph: {
               nodes: {
                 webSearchAgent: {
-                  agent: webSearchAgentName,
+                  agent: "webSearchAgent",
                   inputs: {
                     query: ":row",
                   },
@@ -303,12 +303,11 @@ const createGraphData = (webSearchAgentName: DeepResearchSearchAgentName) => ({
       },
     },
   },
-});
+};
 
 export const deepResearch = async (usageCollector?: UsageCollectorAPI) => {
   assertDeepResearchSearchKeys();
-  const webSearchAgentName = researchSearchAgentName();
-  const graphData = createGraphData(webSearchAgentName);
+  const webSearchAgent = researchSearchAgentName() === "keenableSearchAgent" ? keenableSearchAgent : tavilySearchAgent;
 
   const agentFilters = [
     {
@@ -318,7 +317,7 @@ export const deepResearch = async (usageCollector?: UsageCollectorAPI) => {
     },
   ];
 
-  const graph = new GraphAI(graphData, { ...vanillaAgents, openAIAgent, textInputAgent, tavilySearchAgent, keenableSearchAgent }, { agentFilters });
+  const graph = new GraphAI(graphData, { ...vanillaAgents, openAIAgent, textInputAgent, webSearchAgent }, { agentFilters });
 
   graph.injectValue("maxRetries", 3);
   graph.registerCallback(cliLoadingPlugin({ nodeId: "searchQueryAgent", message: "Generating search queries..." }));

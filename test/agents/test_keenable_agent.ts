@@ -68,12 +68,17 @@ test("keenableSearchAgent skips results without a url", async (t) => {
 });
 
 test("keenableSearchAgent rejects missing API key", async () => {
-  const env = { ...process.env };
+  const saved = process.env.KEENABLE_API_KEY;
   delete process.env.KEENABLE_API_KEY;
-
-  await assert.rejects(keenableSearchAgentInfo.agent({ ...agentCallContext, params: {}, namedInputs: { query: "q" } }), /KEENABLE_API_KEY/);
-
-  process.env.KEENABLE_API_KEY = env.KEENABLE_API_KEY;
+  try {
+    await assert.rejects(keenableSearchAgentInfo.agent({ ...agentCallContext, params: {}, namedInputs: { query: "q" } }), /KEENABLE_API_KEY/);
+  } finally {
+    if (saved === undefined) {
+      delete process.env.KEENABLE_API_KEY;
+    } else {
+      process.env.KEENABLE_API_KEY = saved;
+    }
+  }
 });
 
 test("keenableSearchAgent rejects null API responses", async (t) => {
