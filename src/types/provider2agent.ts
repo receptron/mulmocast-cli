@@ -563,7 +563,7 @@ export const provider2LipSyncAgent = {
 export const provider2LLMAgent = {
   openai: {
     agentName: "openAIAgent",
-    // gpt-5 (gpt-5-2025-08-07) shuts down on 2026-12-11; OpenAI names gpt-5.6-sol as its successor.
+    // gpt-5 shuts down on 2026-12-11. gpt-5.6-sol has no shutdown date on OpenAI's deprecations page.
     defaultModel: "gpt-5.6-sol",
     keyName: "OPENAI_API_KEY",
     baseURLKeyName: "OPENAI_BASE_URL",
@@ -573,7 +573,6 @@ export const provider2LLMAgent = {
       "gpt-5.6-sol",
       "gpt-5.6-terra",
       "gpt-5.6-luna",
-      "gpt-5",
       "gpt-5-nano",
       "gpt-5-mini",
       "gpt-4.1",
@@ -791,8 +790,8 @@ export const modelPricing: Record<string, Record<string, ModelPricing>> = {
     // https://developers.openai.com/api/docs/models/gpt-5 etc.
     "gpt-5": { unit: "tokens", inputPerMTokensUSD: 1.25, outputPerMTokensUSD: 10, asOf: "2026-07-03" },
     "gpt-5-mini": { unit: "tokens", inputPerMTokensUSD: 0.25, outputPerMTokensUSD: 2, asOf: "2026-07-03" },
-    // https://developers.openai.com/api/docs/models/gpt-5.6-sol (promotional price, "at least through November 21, 2026")
-    "gpt-5.6-sol": { unit: "tokens", inputPerMTokensUSD: 4, outputPerMTokensUSD: 20, asOf: "2026-10-07" },
+    // https://developers.openai.com/api/docs/models/gpt-5.6-sol
+    "gpt-5.6-sol": { unit: "tokens", inputPerMTokensUSD: 5, outputPerMTokensUSD: 30, asOf: "2026-12-10" },
     "gpt-5.6-terra": { unit: "tokens", inputPerMTokensUSD: 2, outputPerMTokensUSD: 12, asOf: "2026-10-07" },
     "gpt-4o": { unit: "tokens", inputPerMTokensUSD: 2.5, outputPerMTokensUSD: 10, asOf: "2026-07-03" },
   },
