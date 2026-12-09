@@ -245,6 +245,31 @@ test("imageOpenrouterAgent wraps missing reference file errors", async () => {
   );
 });
 
+test("imageOpenrouterAgent rejects unsupported reference extensions and wraps native network errors", async () => {
+  const originalFetch = globalThis.fetch;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mulmo-or-bmp-"));
+  const bmpPath = path.join(tmpDir, "ref.bmp");
+  fs.writeFileSync(bmpPath, Buffer.from("bmp"));
+
+  try {
+    await assert.rejects(
+      () => imageOpenrouterAgent(mockImageContext({ apiKey: "ok", referenceImages: [bmpPath] })),
+      (err: Error & { cause?: { type?: string } }) => err.cause?.type === apiErrorType && err.message.includes("Unsupported reference image format"),
+    );
+
+    globalThis.fetch = (async () => {
+      throw new TypeError("fetch failed", { cause: Object.assign(new Error("getaddrinfo ENOTFOUND"), { code: "ENOTFOUND" }) });
+    }) as unknown as typeof fetch;
+    await assert.rejects(
+      () => imageOpenrouterAgent(mockImageContext({ apiKey: "ok" })),
+      (err: Error & { cause?: { type?: string } }) => err.cause?.type === apiErrorType && err.message.includes("ENOTFOUND"),
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test("ttsOpenrouterAgent throws apiKeyMissingError when apiKey is absent", async () => {
   await assert.rejects(
     () => ttsOpenrouterAgent(mockTtsContext({})),

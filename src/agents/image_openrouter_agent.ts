@@ -44,10 +44,13 @@ const openRouterImageResponseSchema = z.object({
 type OpenRouterImageResponse = z.infer<typeof openRouterImageResponseSchema>;
 
 const mimeTypeForExtension = (ext: string): string => {
+  if (ext === ".png") return "image/png";
   if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
   if (ext === ".webp") return "image/webp";
   if (ext === ".gif") return "image/gif";
-  return "image/png";
+  throw new Error(`Unsupported reference image format: ${ext || "(none)"}`, {
+    cause: agentGenerationError("imageOpenrouterAgent", imageAction, imageFileTarget),
+  });
 };
 
 const imageDataUrlFromPath = async (filePath: string): Promise<string> => {
@@ -157,6 +160,9 @@ const extractImageUsage = (payload: OpenRouterImageResponse, model: string): Age
   };
 };
 
+const isStructuredAgentCause = (cause: unknown): boolean =>
+  typeof cause === "object" && cause !== null && "type" in cause && typeof cause.type === "string" && "action" in cause && typeof cause.action === "string";
+
 const formatErrorDetail = (error: unknown): string => {
   if (!(error instanceof Error)) return String(error);
   const causeCode = error.cause && typeof error.cause === "object" && "code" in error.cause ? String(error.cause.code) : "";
@@ -220,7 +226,7 @@ export const imageOpenrouterAgent: AgentFunction<OpenAIImageAgentParams, AgentBu
   } catch (error) {
     const detail = formatErrorDetail(error);
     GraphAILogger.info("Failed to generate image with OpenRouter:", detail);
-    if (hasCause(error) && error.cause) {
+    if (hasCause(error) && isStructuredAgentCause(error.cause)) {
       throw error;
     }
     throw new Error(`Failed to generate image with OpenRouter: ${detail}`, {
