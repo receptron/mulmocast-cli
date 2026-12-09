@@ -14,10 +14,12 @@ import { MulmoStudioContext, MulmoStudioBeat, MulmoImageParams, PublicAPIArgs } 
 import {
   imageGenAIAgent,
   imageOpenaiAgent,
+  imageOpenrouterAgent,
   imageReplicateAgent,
   movieGenAIAgent,
   movieReplicateAgent,
   mediaMockAgent,
+  openRouterAgent,
   soundEffectReplicateAgent,
   lipSyncReplicateAgent,
 } from "../agents/index.js";
@@ -40,6 +42,7 @@ const vanillaAgents = vanilla.default ?? vanilla;
 const imageAgents = {
   imageGenAIAgent,
   imageOpenaiAgent,
+  imageOpenrouterAgent,
   imageReplicateAgent,
 };
 const movieAgents = {
@@ -62,6 +65,7 @@ const defaultAgents = {
   mediaMockAgent,
   fileWriteAgent,
   openAIAgent,
+  openRouterAgent,
   anthropicAgent,
 };
 

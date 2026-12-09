@@ -141,6 +141,37 @@ ELEVENLABS_API_KEY=your_elevenlabs_api_key
 BROWSERLESS_API_TOKEN=your_browserless_api_token # to access web in mulmo tool
 ```
 
+#### (Optional) For OpenRouter (LLM, images, and TTS with one key)
+
+```bash
+OPENROUTER_API_KEY=your_openrouter_api_key
+# Optional overrides:
+# OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+# LLM_OPENROUTER_API_KEY=...
+# IMAGE_OPENROUTER_API_KEY=...
+# TTS_OPENROUTER_API_KEY=...
+```
+
+Configure in MulmoScript (`speechParams.speakers.<name>.provider`, `imageParams`, `htmlImageParams`) or pass `--llm openrouter` to scripting tools:
+
+```json
+{
+  "speechParams": {
+    "speakers": {
+      "Presenter": {
+        "provider": "openrouter",
+        "voiceId": "sarah",
+        "model": "elevenlabs/eleven-multilingual-v2"
+      }
+    }
+  },
+  "imageParams": {
+    "provider": "openrouter",
+    "model": "openai/gpt-image-2.5-sunburst"
+  }
+}
+```
+
 #### (Optional) Local usage tracking
 
 ```bash

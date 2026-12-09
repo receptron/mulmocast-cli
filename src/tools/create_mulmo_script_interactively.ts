@@ -16,6 +16,7 @@ import { readTemplatePrompt, mkdir } from "../utils/file.js";
 import { browserlessCacheGenerator } from "../utils/filters.js";
 import { mulmoScriptSchema, ScriptingParams } from "../types/index.js";
 import { browserlessAgent } from "@graphai/browserless_agent";
+import { openRouterAgent } from "../agents/index.js";
 import validateSchemaAgent from "../agents/validate_schema_agent.js";
 import { llmPair, settings2GraphAIConfig } from "../utils/utils.js";
 import { createUsageCallback } from "../utils/usage_callback.js";
@@ -263,7 +264,7 @@ export const createMulmoScriptInteractively = async ({
   const config = settings2GraphAIConfig(undefined, process.env);
   const graph = new GraphAI(
     graphData,
-    { ...vanillaAgents, anthropicAgent, geminiAgent, groqAgent, openAIAgent, textInputAgent, fileWriteAgent, validateSchemaAgent },
+    { ...vanillaAgents, anthropicAgent, geminiAgent, groqAgent, openAIAgent, openRouterAgent, textInputAgent, fileWriteAgent, validateSchemaAgent },
     { agentFilters, config },
   );
 

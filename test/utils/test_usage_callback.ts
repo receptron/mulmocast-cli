@@ -125,7 +125,7 @@ test("usage callback adapts @graphai/openai_agent shape (prompt_tokens etc.)", (
 test("usage callback adapts gemini / anthropic / groq LLM shapes", () => {
   const collector = new UsageCollector();
   const cb = createUsageCallback(makeContext(collector));
-  for (const agentId of ["geminiAgent", "anthropicAgent", "groqAgent"]) {
+  for (const agentId of ["geminiAgent", "anthropicAgent", "groqAgent", "openRouterAgent"]) {
     cb(
       makeLog({
         agentId,
@@ -136,8 +136,8 @@ test("usage callback adapts gemini / anthropic / groq LLM shapes", () => {
     );
   }
   const snap = collector.snapshot();
-  assert.strictEqual(snap.length, 3);
-  assert.deepStrictEqual(snap.map((r) => r.provider).sort(), ["anthropic", "google", "groq"]);
+  assert.strictEqual(snap.length, 4);
+  assert.deepStrictEqual(snap.map((r) => r.provider).sort(), ["anthropic", "google", "groq", "openrouter"]);
 });
 
 test("usage callback falls back to result.model when params lacks model", () => {

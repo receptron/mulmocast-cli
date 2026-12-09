@@ -134,6 +134,39 @@ test("test settings2GraphAIConfig (setting/env precedence)", async () => {
   assert.deepStrictEqual(res8, {});
 });
 
+test("test settings2GraphAIConfig (openrouter isolation and overrides)", async () => {
+  const res9 = settings2GraphAIConfig(
+    {},
+    {
+      OPENAI_API_KEY: "openai_env",
+      OPENROUTER_API_KEY: "openrouter_env",
+    },
+  );
+  assert.deepStrictEqual(res9, {
+    openAIAgent: { apiKey: "openai_env" },
+    ttsOpenaiAgent: { apiKey: "openai_env" },
+    imageOpenaiAgent: { apiKey: "openai_env" },
+    openRouterAgent: { apiKey: "openrouter_env", baseURL: "https://openrouter.ai/api/v1" },
+    ttsOpenrouterAgent: { apiKey: "openrouter_env", baseURL: "https://openrouter.ai/api/v1" },
+    imageOpenrouterAgent: { apiKey: "openrouter_env", baseURL: "https://openrouter.ai/api/v1" },
+  });
+
+  const res10 = settings2GraphAIConfig(
+    {
+      LLM_OPENROUTER_API_KEY: "llm_or_setting",
+      OPENROUTER_BASE_URL: "https://custom.openrouter.test/api/v1",
+    },
+    {
+      OPENROUTER_API_KEY: "openrouter_env",
+    },
+  );
+  assert.deepStrictEqual(res10, {
+    openRouterAgent: { apiKey: "llm_or_setting", baseURL: "https://custom.openrouter.test/api/v1" },
+    ttsOpenrouterAgent: { apiKey: "openrouter_env", baseURL: "https://custom.openrouter.test/api/v1" },
+    imageOpenrouterAgent: { apiKey: "openrouter_env", baseURL: "https://custom.openrouter.test/api/v1" },
+  });
+});
+
 test("test deepClean", async () => {
   const agents = {
     openAIAgent: { apiKey: "aaa", baseURL: "" },

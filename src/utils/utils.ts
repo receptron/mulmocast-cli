@@ -66,7 +66,10 @@ export const settings2GraphAIConfig = (
   };
 
   const addProviderConfigs = <
-    T extends Record<string, { agentName: string; keyName?: string; baseURLKeyName?: string; apiVersionKeyName?: string; apiKeyNameOverride?: string }>,
+    T extends Record<
+      string,
+      { agentName: string; keyName?: string; baseURLKeyName?: string; defaultBaseURL?: string; apiVersionKeyName?: string; apiKeyNameOverride?: string }
+    >,
   >(
     config: ConfigDataDictionary<DefaultConfigData>,
     providers: T,
@@ -76,12 +79,14 @@ export const settings2GraphAIConfig = (
       if (info.agentName === "mediaMockAgent" || !info.keyName) return;
 
       const apiKeyName = info.apiKeyNameOverride || info.keyName;
+      const apiKey = getKey(prefix, apiKeyName);
       config[info.agentName] = {
-        apiKey: getKey(prefix, apiKeyName),
+        apiKey,
       };
 
-      if (info.baseURLKeyName) {
-        config[info.agentName].baseURL = getKey(prefix, info.baseURLKeyName);
+      if (info.baseURLKeyName || info.defaultBaseURL) {
+        const configuredBaseURL = info.baseURLKeyName ? getKey(prefix, info.baseURLKeyName) : undefined;
+        config[info.agentName].baseURL = configuredBaseURL || (apiKey ? info.defaultBaseURL : undefined);
       }
       if (info.apiVersionKeyName) {
         config[info.agentName].apiVersion = getKey(prefix, info.apiVersionKeyName);

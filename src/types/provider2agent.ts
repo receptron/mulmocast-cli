@@ -1,5 +1,7 @@
 // node & browser
 
+export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+
 export const provider2TTSAgent = {
   openai: {
     agentName: "ttsOpenaiAgent",
@@ -8,6 +10,23 @@ export const provider2TTSAgent = {
     defaultVoice: "shimmer",
     keyName: "OPENAI_API_KEY",
     baseURLKeyName: "OPENAI_BASE_URL",
+  },
+  openrouter: {
+    agentName: "ttsOpenrouterAgent",
+    hasLimitedConcurrency: false,
+    defaultModel: "elevenlabs/eleven-multilingual-v2",
+    defaultVoice: "sarah",
+    models: [
+      "elevenlabs/eleven-multilingual-v2",
+      "elevenlabs/eleven-v3",
+      "elevenlabs/eleven-flash-v2.5",
+      "elevenlabs/eleven-turbo-v2.5",
+      "mistralai/voxtral-mini-tts-3-0",
+      "mistralai/voxtral-mini-tts-2603",
+    ],
+    keyName: "OPENROUTER_API_KEY",
+    baseURLKeyName: "OPENROUTER_BASE_URL",
+    defaultBaseURL: OPENROUTER_BASE_URL,
   },
   google: {
     agentName: "ttsGoogleAgent",
@@ -114,6 +133,26 @@ export const provider2ImageAgent = {
     keyName: "OPENAI_API_KEY",
     baseURLKeyName: "OPENAI_BASE_URL",
     maxReferenceImages: 16, // images.edit accepts up to 16 input images
+  },
+  openrouter: {
+    agentName: "imageOpenrouterAgent",
+    defaultModel: "openai/gpt-image-2.5-sunburst",
+    models: [
+      "openai/gpt-image-2.5-sunburst",
+      "openai/gpt-image-2.5-flare",
+      "openai/gpt-image-2",
+      "google/gemini-3.1-flash-lite-image",
+      "google/gemini-3.1-flash-image",
+      "google/gemini-3-pro-image",
+      "bytedance-seed/seedream-5-0-pro",
+      "bytedance-seed/seedream-5-0-lite",
+      "black-forest-labs/flux-3-image",
+      "black-forest-labs/flux-3-1-image",
+    ],
+    keyName: "OPENROUTER_API_KEY",
+    baseURLKeyName: "OPENROUTER_BASE_URL",
+    defaultBaseURL: OPENROUTER_BASE_URL,
+    maxReferenceImages: 10,
   },
   google: {
     agentName: "imageGenAIAgent",
@@ -577,6 +616,23 @@ export const provider2LLMAgent = {
     max_tokens: 4096,
     models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"],
   },
+  openrouter: {
+    agentName: "openRouterAgent",
+    defaultModel: "openai/gpt-4.1",
+    keyName: "OPENROUTER_API_KEY",
+    baseURLKeyName: "OPENROUTER_BASE_URL",
+    defaultBaseURL: OPENROUTER_BASE_URL,
+    max_tokens: 8192,
+    models: [
+      "openai/gpt-4.1",
+      "openai/gpt-4.1-mini",
+      "openai/gpt-5.6-sol",
+      "openai/gpt-5.6-terra",
+      "anthropic/claude-sonnet-5.5",
+      "anthropic/claude-sonnet-4.6",
+      "google/gemini-3.8-flash",
+    ],
+  },
   mock: {
     agentName: "mediaMockAgent",
     defaultModel: "mock",
@@ -606,12 +662,13 @@ export const defaultProviders: {
 export const llm = Object.keys(provider2LLMAgent) as (keyof typeof provider2LLMAgent)[];
 export type LLM = keyof typeof provider2LLMAgent;
 
-export const htmlLLMProvider = ["openai", "anthropic", "mock"];
+export const htmlLLMProvider = ["openai", "anthropic", "openrouter", "mock"];
 
 // Provider name literals. Compare via these identifiers (e.g. provider === ProviderName.Replicate)
 // instead of raw strings.
 export const ProviderName = {
   OpenAI: "openai",
+  OpenRouter: "openrouter",
   Google: "google",
   Gemini: "gemini",
   Anthropic: "anthropic",
