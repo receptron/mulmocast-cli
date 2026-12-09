@@ -25,3 +25,11 @@ test("assertDeepResearchSearchKeys requires the selected provider key", () => {
   assert.throws(() => assertDeepResearchSearchKeys({ MULMO_DEEP_RESEARCH_SEARCH: "keenable" }), /KEENABLE_API_KEY/);
   assert.throws(() => assertDeepResearchSearchKeys({ MULMO_DEEP_RESEARCH_SEARCH: "tavily" }), /TAVILY_API_KEY/);
 });
+
+test("assertDeepResearchSearchKeys rejects unknown MULMO_DEEP_RESEARCH_SEARCH values", () => {
+  assert.throws(
+    () => assertDeepResearchSearchKeys({ MULMO_DEEP_RESEARCH_SEARCH: "keenalbe", KEENABLE_API_KEY: "k", TAVILY_API_KEY: "t" }),
+    /Unknown MULMO_DEEP_RESEARCH_SEARCH value "keenalbe"/,
+  );
+  assert.doesNotThrow(() => assertDeepResearchSearchKeys({ MULMO_DEEP_RESEARCH_SEARCH: "Keenable", KEENABLE_API_KEY: "k" }));
+});

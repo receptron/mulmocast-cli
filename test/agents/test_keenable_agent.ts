@@ -99,6 +99,15 @@ test("keenableSearchAgent rejects non-array results", async (t) => {
   );
 });
 
+test("keenableSearchAgent rejects a response without results", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({}));
+
+  await assert.rejects(
+    keenableSearchAgentInfo.agent({ ...agentCallContext, params: { apiKey: "k" }, namedInputs: { query: "q" } }),
+    /Invalid Keenable API response/,
+  );
+});
+
 test("keenableSearchAgent surfaces HTTP errors with response body", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response("invalid api key", { status: 401 }));
 

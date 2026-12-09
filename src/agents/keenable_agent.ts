@@ -31,7 +31,7 @@ const keenableApiResultSchema = z.object({
 });
 
 const keenableApiResponseSchema = z.object({
-  results: z.array(keenableApiResultSchema).optional(),
+  results: z.array(keenableApiResultSchema),
 });
 
 const parseKeenableApiResponse = (data: unknown) => {
@@ -101,7 +101,7 @@ export const keenableSearchAgent: AgentFunction<KeenableSearchParams, KeenableSe
       throw new Error(await formatHttpError(response));
     }
     const data = parseKeenableApiResponse(await response.json());
-    const results = (data.results ?? [])
+    const results = data.results
       .filter((result): result is typeof result & { url: string } => typeof result.url === "string" && result.url.length > 0)
       .map((result) => ({
         title: result.title ?? "",

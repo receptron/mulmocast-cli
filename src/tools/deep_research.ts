@@ -39,7 +39,16 @@ export const researchSearchAgentName = (env: Record<string, string | undefined> 
   return "tavilySearchAgent";
 };
 
+const deepResearchSearchValues = ["keenable", "tavily"];
+
 export const assertDeepResearchSearchKeys = (env: Record<string, string | undefined> = process.env) => {
+  const explicit = env.MULMO_DEEP_RESEARCH_SEARCH?.toLowerCase();
+  if (explicit && !deepResearchSearchValues.includes(explicit)) {
+    assert(
+      false,
+      `Unknown MULMO_DEEP_RESEARCH_SEARCH value "${env.MULMO_DEEP_RESEARCH_SEARCH}". Use "keenable" or "tavily", or leave it unset (Tavily is the default).`,
+    );
+  }
   const hasKeenable = !!env.KEENABLE_API_KEY;
   const hasTavily = !!env.TAVILY_API_KEY;
   if (!hasKeenable && !hasTavily) {
