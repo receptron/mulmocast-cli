@@ -57,6 +57,8 @@ export const ttsOpenrouterAgent: AgentFunction<OpenAITTSAgentParams, AgentBuffer
   }
   const baseURL = config?.baseURL || OPENROUTER_BASE_URL;
   const client = createOpenAIClient({ apiKey, baseURL });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 120_000);
 
   try {
     // OpenRouter /audio/speech defaults to pcm; MulmoCast expects mp3 audio bytes.
@@ -69,7 +71,7 @@ export const ttsOpenrouterAgent: AgentFunction<OpenAITTSAgentParams, AgentBuffer
       ...(speed && { speed }),
     };
     GraphAILogger.log("ttsOpenrouterOptions", ttsOptions);
-    const response = await client.audio.speech.create(ttsOptions);
+    const response = await client.audio.speech.create(ttsOptions, { signal: controller.signal });
     const buffer = Buffer.from(await response.arrayBuffer());
     const usage: AgentUsage = {
       provider: "openrouter",
@@ -83,6 +85,8 @@ export const ttsOpenrouterAgent: AgentFunction<OpenAITTSAgentParams, AgentBuffer
     }
     GraphAILogger.error(error);
     throw buildTtsError(error);
+  } finally {
+    clearTimeout(timeoutId);
   }
 };
 

@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { AgentFunction, AgentFunctionInfo, GraphAILogger } from "graphai";
+import { z } from "zod";
 import { OPENROUTER_BASE_URL, provider2ImageAgent } from "../types/provider2agent.js";
 import { safeFetch, FETCH_API_TIMEOUT_MS, FETCH_DOWNLOAD_TIMEOUT_MS, type SafeFetchResponse } from "../utils/fetch.js";
 import { getAspectRatio } from "../utils/utils.js";
@@ -19,19 +20,33 @@ import type { AgentUsage } from "../types/usage.js";
 
 const OPENROUTER_ASPECT_RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
 
-type OpenRouterImageResponse = {
-  data?: Array<{ b64_json?: string; url?: string }>;
-  usage?: {
-    prompt_tokens?: number;
-    completion_tokens?: number;
-    total_tokens?: number;
-  };
-  error?: { message?: string };
-};
+const openRouterErrorSchema = z.object({
+  error: z.object({ message: z.string().optional() }).optional(),
+  message: z.string().optional(),
+});
+
+const openRouterImageResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      b64_json: z.string().optional(),
+      url: z.string().optional(),
+    }),
+  ),
+  usage: z
+    .object({
+      prompt_tokens: z.number().optional(),
+      completion_tokens: z.number().optional(),
+      total_tokens: z.number().optional(),
+    })
+    .optional(),
+});
+
+type OpenRouterImageResponse = z.infer<typeof openRouterImageResponseSchema>;
 
 const mimeTypeForExtension = (ext: string): string => {
   if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
   if (ext === ".webp") return "image/webp";
+  if (ext === ".gif") return "image/gif";
   return "image/png";
 };
 
@@ -66,7 +81,7 @@ const buildOpenRouterImageRequest = async ({
     referenceImages && referenceImages.length > 0
       ? await Promise.all(
           referenceImages.map(async (filePath) => ({
-            type: "image_url" as const,
+            type: "image_url",
             image_url: { url: await imageDataUrlFromPath(filePath) },
           })),
         )
@@ -85,12 +100,10 @@ const buildOpenRouterImageRequest = async ({
 const extractOpenRouterErrorDetail = async (response: SafeFetchResponse): Promise<string> => {
   try {
     const text = await response.text();
-    const parsed = JSON.parse(text) as { error?: { message?: unknown }; message?: unknown };
-    if (typeof parsed?.error?.message === "string" && parsed.error.message) {
-      return parsed.error.message;
-    }
-    if (typeof parsed?.message === "string" && parsed.message) {
-      return parsed.message;
+    const parsed = openRouterErrorSchema.safeParse(JSON.parse(text));
+    if (parsed.success) {
+      if (parsed.data.error?.message) return parsed.data.error.message;
+      if (parsed.data.message) return parsed.data.message;
     }
     return text.slice(0, 300);
   } catch {
@@ -144,6 +157,12 @@ const extractImageUsage = (payload: OpenRouterImageResponse, model: string): Age
   };
 };
 
+const formatErrorDetail = (error: unknown): string => {
+  if (!(error instanceof Error)) return String(error);
+  const causeCode = error.cause && typeof error.cause === "object" && "code" in error.cause ? String(error.cause.code) : "";
+  return causeCode ? `${error.message} (${causeCode})` : error.message;
+};
+
 // https://openrouter.ai/docs/guides/overview/multimodal/image-generation
 export const imageOpenrouterAgent: AgentFunction<OpenAIImageAgentParams, AgentBufferResult, OpenAIImageAgentInputs, OpenAIImageAgentConfig> = async ({
   namedInputs,
@@ -161,9 +180,9 @@ export const imageOpenrouterAgent: AgentFunction<OpenAIImageAgentParams, AgentBu
 
   const model = params.model ?? provider2ImageAgent.openrouter.defaultModel;
   const baseURL = stripTrailingSlashes(config?.baseURL || OPENROUTER_BASE_URL);
-  const requestBody = await buildOpenRouterImageRequest({ model, prompt, canvasSize, quality, referenceImages });
 
   try {
+    const requestBody = await buildOpenRouterImageRequest({ model, prompt, canvasSize, quality, referenceImages });
     const response = await safeFetch(
       `${baseURL}/images`,
       {
@@ -182,22 +201,28 @@ export const imageOpenrouterAgent: AgentFunction<OpenAIImageAgentParams, AgentBu
       throwHttpStatusError(response.status, detail);
     }
 
-    const payload = (await response.json()) as OpenRouterImageResponse;
-    const entry = payload.data?.[0];
-    if (!entry) {
-      throw new Error(`OpenRouter image response data is empty: ${JSON.stringify(payload)}`, {
+    const parsed = openRouterImageResponseSchema.safeParse(await response.json());
+    if (!parsed.success) {
+      throw new Error(`Invalid OpenRouter image response: ${parsed.error.message}`, {
         cause: agentInvalidResponseError("imageOpenrouterAgent", imageAction, imageFileTarget),
       });
     }
 
-    const buffer = await resolveImageBuffer(entry, payload);
-    return { buffer, usage: extractImageUsage(payload, model) };
+    const entry = parsed.data.data[0];
+    if (!entry) {
+      throw new Error(`OpenRouter image response data is empty: ${JSON.stringify(parsed.data)}`, {
+        cause: agentInvalidResponseError("imageOpenrouterAgent", imageAction, imageFileTarget),
+      });
+    }
+
+    const buffer = await resolveImageBuffer(entry, parsed.data);
+    return { buffer, usage: extractImageUsage(parsed.data, model) };
   } catch (error) {
-    GraphAILogger.info("Failed to generate image with OpenRouter:", (error as Error).message);
+    const detail = formatErrorDetail(error);
+    GraphAILogger.info("Failed to generate image with OpenRouter:", detail);
     if (hasCause(error) && error.cause) {
       throw error;
     }
-    const detail = error instanceof Error ? error.message : String(error);
     throw new Error(`Failed to generate image with OpenRouter: ${detail}`, {
       cause: agentGenerationError("imageOpenrouterAgent", imageAction, imageFileTarget),
     });

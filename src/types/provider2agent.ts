@@ -152,7 +152,7 @@ export const provider2ImageAgent = {
     keyName: "OPENROUTER_API_KEY",
     baseURLKeyName: "OPENROUTER_BASE_URL",
     defaultBaseURL: OPENROUTER_BASE_URL,
-    maxReferenceImages: 16,
+    maxReferenceImages: 10,
   },
   google: {
     agentName: "imageGenAIAgent",
@@ -623,7 +623,15 @@ export const provider2LLMAgent = {
     baseURLKeyName: "OPENROUTER_BASE_URL",
     defaultBaseURL: OPENROUTER_BASE_URL,
     max_tokens: 8192,
-    models: ["openai/gpt-4.1", "openai/gpt-4.1-mini", "openai/gpt-5", "openai/gpt-5-mini", "anthropic/claude-sonnet-4.6", "google/gemini-2.5-flash"],
+    models: [
+      "openai/gpt-4.1",
+      "openai/gpt-4.1-mini",
+      "openai/gpt-5.6-sol",
+      "openai/gpt-5.6-terra",
+      "anthropic/claude-sonnet-5.5",
+      "anthropic/claude-sonnet-4.6",
+      "google/gemini-3.8-flash",
+    ],
   },
   mock: {
     agentName: "mediaMockAgent",

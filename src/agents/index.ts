@@ -23,27 +23,9 @@ import { browserlessAgent } from "@graphai/browserless_agent";
 import { textInputAgent } from "@graphai/input_agents";
 
 import { openAIAgent } from "@graphai/openai_agent";
-import { apiKeyMissingError } from "../utils/error_cause.js";
-import { OPENROUTER_BASE_URL } from "../types/provider2agent.js";
+import { openRouterAgent } from "./llm_openrouter_agent.js";
 // import * as vanilla from "@graphai/vanilla";
 import { fileWriteAgent } from "@graphai/vanilla_node_agents";
-
-const openRouterAgent: typeof openAIAgent = {
-  ...openAIAgent,
-  name: "openRouterAgent",
-  environmentVariables: ["OPENROUTER_API_KEY"],
-  agent: async (context) => {
-    if (!context.config?.apiKey) {
-      throw new Error("OpenRouter API key is required (OPENROUTER_API_KEY)", {
-        cause: apiKeyMissingError("openRouterAgent", "scripting", "OPENROUTER_API_KEY"),
-      });
-    }
-    return openAIAgent.agent({
-      ...context,
-      config: { ...context.config, baseURL: context.config.baseURL || OPENROUTER_BASE_URL },
-    });
-  },
-};
 
 export {
   openAIAgent,

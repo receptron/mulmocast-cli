@@ -6,13 +6,13 @@ import path from "path";
 
 import { imageOpenrouterAgent } from "../../src/agents/image_openrouter_agent.js";
 import { ttsOpenrouterAgent } from "../../src/agents/tts_openrouter_agent.js";
-import { openRouterAgent } from "../../src/agents/index.js";
+import { openRouterAgent } from "../../src/agents/llm_openrouter_agent.js";
 import { OPENROUTER_BASE_URL, provider2ImageAgent, provider2LLMAgent, provider2TTSAgent } from "../../src/types/provider2agent.js";
 import { mulmoScriptSchema } from "../../src/types/schema.js";
 import { currentMulmoScriptVersion } from "../../src/types/const.js";
 import { llmPair } from "../../src/utils/utils.js";
 import { MulmoPresentationStyleMethods } from "../../src/methods/mulmo_presentation_style.js";
-import { apiKeyInvalidType, apiKeyMissingType, apiRateLimitErrorType } from "../../src/utils/error_cause.js";
+import { apiErrorType, apiKeyInvalidType, apiKeyMissingType, apiRateLimitErrorType, invalidResponseType } from "../../src/utils/error_cause.js";
 
 type FetchInput = Parameters<typeof fetch>[0];
 type FetchInit = Parameters<typeof fetch>[1];
@@ -72,6 +72,7 @@ const mockTtsContext = (overrides: {
 
 test("openrouter provider mappings, llmPair, and schema validation", () => {
   assert.strictEqual(openRouterAgent.name, "openRouterAgent");
+  assert.strictEqual(provider2ImageAgent.openrouter.maxReferenceImages, 10);
   assert.deepStrictEqual(llmPair("openrouter"), {
     agent: "openRouterAgent",
     model: provider2LLMAgent.openrouter.defaultModel,
@@ -222,9 +223,26 @@ test("imageOpenrouterAgent downloads URL output and maps 401/429 errors", async 
       () => imageOpenrouterAgent(mockImageContext({ apiKey: "limit" })),
       (err: Error & { cause?: { type?: string } }) => err.cause?.type === apiRateLimitErrorType,
     );
+
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ unexpected: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })) as unknown as typeof fetch;
+    await assert.rejects(
+      () => imageOpenrouterAgent(mockImageContext({ apiKey: "ok" })),
+      (err: Error & { cause?: { type?: string } }) => err.cause?.type === invalidResponseType,
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("imageOpenrouterAgent wraps missing reference file errors", async () => {
+  await assert.rejects(
+    () => imageOpenrouterAgent(mockImageContext({ apiKey: "ok", referenceImages: ["/nonexistent/openrouter-ref.png"] })),
+    (err: Error & { cause?: { type?: string } }) => err.cause?.type === apiErrorType,
+  );
 });
 
 test("ttsOpenrouterAgent throws apiKeyMissingError when apiKey is absent", async () => {
