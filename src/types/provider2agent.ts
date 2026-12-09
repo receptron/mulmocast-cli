@@ -590,11 +590,11 @@ export const provider2LLMAgent = {
   },
   anthropic: {
     agentName: "anthropicAgent",
-    // claude-sonnet-4-5 retires on 2026-11-30. Its named successor, claude-sonnet-5-5 (like claude-opus-4-8),
-    // rejects the temperature @graphai/anthropic_agent always sends, so the newest model that answers is used.
+    // claude-sonnet-5-5, the named successor of the retired claude-sonnet-4-5, rejects the temperature
+    // @graphai/anthropic_agent always sends, so the newest model that answers is used.
     defaultModel: "claude-sonnet-4-6",
     max_tokens: 8192,
-    models: ["claude-sonnet-4-6", "claude-sonnet-4-5-20250929", "claude-haiku-4-5-20251001"],
+    models: ["claude-sonnet-4-6", "claude-haiku-4-5-20251001"],
     keyName: "ANTHROPIC_API_KEY",
     apiKeyNameOverride: "ANTHROPIC_API_TOKEN",
     // GraphAI is currently using ANTHROPIC_API_KEY, but the official name is ANTHROPIC_API_TOKEN.
