@@ -136,7 +136,8 @@ test("imageOpenrouterAgent posts /images with aspect_ratio, input_references, an
   const originalFetch = globalThis.fetch;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mulmo-or-img-"));
   const refPath = path.join(tmpDir, "ref.png");
-  fs.writeFileSync(refPath, Buffer.from("ref-bytes"));
+  const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
+  fs.writeFileSync(refPath, pngHeader);
 
   let capturedUrl = "";
   let capturedHeaders: Record<string, string> = {};
@@ -174,7 +175,7 @@ test("imageOpenrouterAgent posts /images with aspect_ratio, input_references, an
     assert.deepStrictEqual(capturedBody.input_references, [
       {
         type: "image_url",
-        image_url: { url: `data:image/png;base64,${Buffer.from("ref-bytes").toString("base64")}` },
+        image_url: { url: `data:image/png;base64,${pngHeader.toString("base64")}` },
       },
     ]);
     assert.deepStrictEqual(result?.buffer, pngBytes);
@@ -254,7 +255,8 @@ test("imageOpenrouterAgent rejects unsupported reference extensions and wraps na
   try {
     await assert.rejects(
       () => imageOpenrouterAgent(mockImageContext({ apiKey: "ok", referenceImages: [bmpPath] })),
-      (err: Error & { cause?: { type?: string } }) => err.cause?.type === apiErrorType && err.message.includes("Unsupported reference image format"),
+      (err: Error & { cause?: { type?: string } }) =>
+        err.cause?.type === apiErrorType && err.message.includes("Unsupported or unrecognized reference image format"),
     );
 
     globalThis.fetch = (async () => {
@@ -264,6 +266,49 @@ test("imageOpenrouterAgent rejects unsupported reference extensions and wraps na
       () => imageOpenrouterAgent(mockImageContext({ apiKey: "ok" })),
       (err: Error & { cause?: { type?: string } }) => err.cause?.type === apiErrorType && err.message.includes("ENOTFOUND"),
     );
+  } finally {
+    globalThis.fetch = originalFetch;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("imageOpenrouterAgent enforces reference limits and detects bytes from .png cache files", async () => {
+  const originalFetch = globalThis.fetch;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mulmo-or-refs-"));
+  const paths: string[] = [];
+  const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
+
+  for (let i = 0; i < 11; i++) {
+    const p = path.join(tmpDir, `ref${i}.png`);
+    fs.writeFileSync(p, jpegHeader);
+    paths.push(p);
+  }
+  const webpHeader = Buffer.from([0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+  fs.writeFileSync(paths[0], webpHeader);
+
+  let capturedBody: Record<string, unknown> = {};
+  globalThis.fetch = (async (_input: FetchInput, init?: FetchInit) => {
+    capturedBody = JSON.parse(String(init?.body ?? "{}"));
+    return new Response(JSON.stringify({ data: [{ b64_json: pngHeader.toString("base64") }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }) as typeof fetch;
+
+  try {
+    await imageOpenrouterAgent(
+      mockImageContext({
+        apiKey: "or-key",
+        model: "black-forest-labs/flux-3-1-image",
+        referenceImages: paths,
+      }),
+    );
+
+    const refs = capturedBody.input_references as Array<{ image_url: { url: string } }>;
+    assert.strictEqual(refs.length, 10, "flux-3-1-image should cap references at 10");
+    assert(refs[0].image_url.url.startsWith("data:image/webp;base64,"), "should detect webp from .png cache file");
+    assert(refs[1].image_url.url.startsWith("data:image/jpeg;base64,"), "should detect jpeg from .png cache file");
   } finally {
     globalThis.fetch = originalFetch;
     fs.rmSync(tmpDir, { recursive: true, force: true });
