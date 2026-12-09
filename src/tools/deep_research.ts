@@ -1,5 +1,6 @@
+import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
-import { GraphAILogger, GraphAI } from "graphai";
+import { assert, GraphAILogger, GraphAI } from "graphai";
 import { textInputAgent } from "@graphai/input_agents";
 
 import { consoleStreamDataAgentFilter } from "@graphai/stream_agent_filter/node";
@@ -9,6 +10,7 @@ import { openAIAgent } from "@graphai/openai_agent";
 import * as agents from "@graphai/vanilla";
 
 import tavilySearchAgent from "../agents/tavily_agent.js";
+import keenableSearchAgent from "../agents/keenable_agent.js";
 import { cliLoadingPlugin } from "../utils/plugins.js";
 import { searchQueryPrompt, reflectionPrompt, finalAnswerPrompt } from "../utils/prompt.js";
 import { createUsageCallback } from "../utils/usage_callback.js";
@@ -19,6 +21,49 @@ dotenv.config({ quiet: true });
 const vanillaAgents = agents.default ?? agents;
 
 const agentHeader = "\x1b[34m● \x1b[0m\x1b[1mAgent\x1b[0m:\x1b[0m";
+
+export type DeepResearchSearchAgentName = "keenableSearchAgent" | "tavilySearchAgent";
+
+/** Opt-in Keenable: only when Tavily is unset, or `MULMO_DEEP_RESEARCH_SEARCH` forces a provider. Tavily is the default. */
+export const researchSearchAgentName = (env: Record<string, string | undefined> = process.env): DeepResearchSearchAgentName => {
+  const explicit = env.MULMO_DEEP_RESEARCH_SEARCH?.toLowerCase();
+  if (explicit === "keenable") {
+    return "keenableSearchAgent";
+  }
+  if (explicit === "tavily") {
+    return "tavilySearchAgent";
+  }
+  if (env.KEENABLE_API_KEY && !env.TAVILY_API_KEY) {
+    return "keenableSearchAgent";
+  }
+  return "tavilySearchAgent";
+};
+
+const deepResearchSearchValues = ["keenable", "tavily"];
+
+export const assertDeepResearchSearchKeys = (env: Record<string, string | undefined> = process.env) => {
+  const explicit = env.MULMO_DEEP_RESEARCH_SEARCH?.toLowerCase();
+  if (explicit && !deepResearchSearchValues.includes(explicit)) {
+    assert(
+      false,
+      `Unknown MULMO_DEEP_RESEARCH_SEARCH value "${env.MULMO_DEEP_RESEARCH_SEARCH}". Use "keenable" or "tavily", or leave it unset (Tavily is the default).`,
+    );
+  }
+  const hasKeenable = !!env.KEENABLE_API_KEY;
+  const hasTavily = !!env.TAVILY_API_KEY;
+  if (!hasKeenable && !hasTavily) {
+    assert(
+      false,
+      "Deep research web search requires TAVILY_API_KEY (default) or KEENABLE_API_KEY (used when Tavily is not set, or when MULMO_DEEP_RESEARCH_SEARCH=keenable).",
+    );
+  }
+  const agent = researchSearchAgentName(env);
+  if (agent === "keenableSearchAgent") {
+    assert(hasKeenable, "KEENABLE_API_KEY is required for Keenable web search in deep research.");
+  } else {
+    assert(hasTavily, "TAVILY_API_KEY is required for Tavily web search in deep research.");
+  }
+};
 
 const graphData = {
   version: 0.5,
@@ -128,8 +173,8 @@ const graphData = {
             },
             graph: {
               nodes: {
-                tavilySearchAgent: {
-                  agent: "tavilySearchAgent",
+                webSearchAgent: {
+                  agent: "webSearchAgent",
                   inputs: {
                     query: ":row",
                   },
@@ -140,7 +185,7 @@ const graphData = {
                 result: {
                   agent: "copyAgent",
                   inputs: {
-                    results: ":tavilySearchAgent.results",
+                    results: ":webSearchAgent.results",
                   },
                   params: {
                     namedKey: "results",
@@ -270,6 +315,9 @@ const graphData = {
 };
 
 export const deepResearch = async (usageCollector?: UsageCollectorAPI) => {
+  assertDeepResearchSearchKeys();
+  const webSearchAgent = researchSearchAgentName() === "keenableSearchAgent" ? keenableSearchAgent : tavilySearchAgent;
+
   const agentFilters = [
     {
       name: "consoleStreamDataAgentFilter",
@@ -278,12 +326,12 @@ export const deepResearch = async (usageCollector?: UsageCollectorAPI) => {
     },
   ];
 
-  const graph = new GraphAI(graphData, { ...vanillaAgents, openAIAgent, textInputAgent, tavilySearchAgent }, { agentFilters });
+  const graph = new GraphAI(graphData, { ...vanillaAgents, openAIAgent, textInputAgent, webSearchAgent }, { agentFilters });
 
   graph.injectValue("maxRetries", 3);
   graph.registerCallback(cliLoadingPlugin({ nodeId: "searchQueryAgent", message: "Generating search queries..." }));
   graph.registerCallback(cliLoadingPlugin({ nodeId: "reflectionAgent", message: "Analyzing search results..." }));
-  graph.registerCallback(cliLoadingPlugin({ nodeId: "tavilySearchAgent", message: "Searching..." }));
+  graph.registerCallback(cliLoadingPlugin({ nodeId: "webSearchAgent", message: "Searching..." }));
   graph.registerCallback(cliLoadingPlugin({ nodeId: "finalAnswer", message: "Generating final answer..." }));
   graph.registerCallback(createUsageCallback(usageCollector));
 
@@ -291,4 +339,6 @@ export const deepResearch = async (usageCollector?: UsageCollectorAPI) => {
   await graph.run();
 };
 
-deepResearch();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  void deepResearch();
+}
