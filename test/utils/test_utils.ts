@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert";
 
 import { getExtention } from "../../src/methods/mulmo_media_source.js";
-import { settings2GraphAIConfig, deepClean, getAspectRatio } from "../../src/utils/utils.js";
+import { settings2GraphAIConfig, deepClean, getAspectRatio, llmPair } from "../../src/utils/utils.js";
 
 test("test getExtention - image/jpeg mime", async () => {
   const ext = getExtention("image/jpeg", "http://example.com/a.png");
@@ -291,5 +291,15 @@ describe("getAspectRatio - edge cases", () => {
   test("identical ratio but weird decimal", () => {
     const result = getAspectRatio({ width: 1.777, height: 1 }, PRO_ASPECT_RATIOS);
     assert.equal(result, "16:9");
+  });
+});
+
+describe("llmPair anthropic default", () => {
+  test("uses claude-sonnet-5-5 when no model is given", () => {
+    assert.deepStrictEqual(llmPair("anthropic"), { agent: "anthropicAgent", model: "claude-sonnet-5-5", max_tokens: 8192 });
+  });
+
+  test("keeps an explicit model", () => {
+    assert.equal(llmPair("anthropic", "claude-sonnet-4-6").model, "claude-sonnet-4-6");
   });
 });

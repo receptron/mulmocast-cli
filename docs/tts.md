@@ -200,7 +200,7 @@ openai: {
 ```typescript
 anthropic: {
   agentName: "anthropicAgent",
-  defaultModel: "claude-3-7-sonnet-20250219",
+  defaultModel: "claude-sonnet-5-5",
   keyName: "ANTHROPIC_API_KEY",
   apiKeyNameOverride: "ANTHROPIC_API_TOKEN", // 実際には ANTHROPIC_API_TOKEN を使う
 },

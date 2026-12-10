@@ -439,14 +439,14 @@
   resolved "https://registry.yarnpkg.com/@graphai/agent_utils/-/agent_utils-2.0.4.tgz#8b56e1a27e0a991bedf3610ac238fe77ee925c85"
   integrity sha512-mNne4ftCmiNd0A/L8Rs/aVYkUHiFi/ids0iJ0PxWPRqo4q/KQG927J5EU7RFkCWftkga98ew6bhBhWfin4Bulw==
 
-"@graphai/anthropic_agent@^2.1.0":
-  version "2.1.0"
-  resolved "https://registry.yarnpkg.com/@graphai/anthropic_agent/-/anthropic_agent-2.1.0.tgz#7d18fcd51599e3d1f07e54009f8c62f0a9f0852d"
-  integrity sha512-/C8fgCGGWi6zQnGKbhqcS5Sfj8lDI4Kv3vmOdhG7DFRARhuHSk+74dUcbXy06vckfFkeHCMilCeE7Ef+jDmY8g==
+"@graphai/anthropic_agent@^2.1.2":
+  version "2.1.2"
+  resolved "https://registry.yarnpkg.com/@graphai/anthropic_agent/-/anthropic_agent-2.1.2.tgz#21d785cdad9f23166004b9b0fd514f489013f5b3"
+  integrity sha512-1l5GCeDC34fGjeQaJ6wCQjB/+Xt1QtMXSspJNMiZ2FevUuHTVv/ottFv0Ajouyt6FzhY3+B8SqnNH9DArGdoRw==
   dependencies:
     "@anthropic-ai/sdk" "^0.127.0"
     "@graphai/llm_utils" "^2.0.3"
-    zod "^4.6.5"
+    zod "^4.6.7"
 
 "@graphai/browserless_agent@^2.0.4":
   version "2.0.4"

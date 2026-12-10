@@ -589,11 +589,10 @@ export const provider2LLMAgent = {
   },
   anthropic: {
     agentName: "anthropicAgent",
-    // claude-sonnet-5-5, the named successor of the retired claude-sonnet-4-5, rejects the temperature
-    // @graphai/anthropic_agent always sends, so the newest model that answers is used.
-    defaultModel: "claude-sonnet-4-6",
+    // claude-sonnet-5-5 rejects temperature; @graphai/anthropic_agent >= 2.1.2 sends it only when set.
+    defaultModel: "claude-sonnet-5-5",
     max_tokens: 8192,
-    models: ["claude-sonnet-4-6", "claude-haiku-4-5-20251001"],
+    models: ["claude-sonnet-5-5", "claude-sonnet-4-6", "claude-haiku-4-5-20251001"],
     keyName: "ANTHROPIC_API_KEY",
     apiKeyNameOverride: "ANTHROPIC_API_TOKEN",
     // GraphAI is currently using ANTHROPIC_API_KEY, but the official name is ANTHROPIC_API_TOKEN.
@@ -824,6 +823,7 @@ export const modelPricing: Record<string, Record<string, ModelPricing>> = {
   anthropic: {
     // https://platform.claude.com/docs/en/docs/about-claude/pricing
     "claude-sonnet-4-5-20250929": { unit: "tokens", inputPerMTokensUSD: 3, outputPerMTokensUSD: 15, asOf: "2026-07-03" },
+    "claude-sonnet-5-5": { unit: "tokens", inputPerMTokensUSD: 2, outputPerMTokensUSD: 10, asOf: "2026-12-10" },
     "claude-sonnet-4-6": { unit: "tokens", inputPerMTokensUSD: 3, outputPerMTokensUSD: 15, asOf: "2026-10-07" },
   },
   elevenlabs: {
