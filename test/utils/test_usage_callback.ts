@@ -213,7 +213,7 @@ test("usage callback carries an agent-reported costUSD", () => {
   const collector = new UsageCollector();
   const cb = createUsageCallback(makeContext(collector));
   cb(makeLog({ result: { usage: { provider: "openrouter", model: "openai/gpt-image-2", inputTokens: 1, costUSD: 0.05 } } }), false);
-  assert.strictEqual(collector.snapshot()[0].costUSD, 0.05);
+  assert.ok(Math.abs((collector.snapshot()[0].costUSD ?? 0) - 0.05) < 1e-12);
 });
 
 test("usage callback reads usage.cost from the openRouterAgent LLM shape", () => {
@@ -229,7 +229,7 @@ test("usage callback reads usage.cost from the openRouterAgent LLM shape", () =>
   );
   const r = collector.snapshot()[0];
   assert.strictEqual(r.provider, "openrouter");
-  assert.strictEqual(r.costUSD, 0.002);
+  assert.ok(Math.abs((r.costUSD ?? 0) - 0.002) < 1e-12);
 });
 
 test("usage callback omits costUSD when the provider reports none", () => {

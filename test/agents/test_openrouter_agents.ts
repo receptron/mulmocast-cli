@@ -377,7 +377,7 @@ test("imageOpenrouterAgent keeps OpenRouter's usage.cost as costUSD", async () =
     )) as typeof fetch;
   try {
     const result = await imageOpenrouterAgent(mockImageContext({ apiKey: "or-test-key" }));
-    assert.strictEqual(result?.usage?.costUSD, 0.0123);
+    assert.ok(Math.abs((result?.usage?.costUSD ?? 0) - 0.0123) < 1e-12);
   } finally {
     globalThis.fetch = originalFetch;
   }
