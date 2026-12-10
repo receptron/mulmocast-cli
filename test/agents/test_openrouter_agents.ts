@@ -364,3 +364,21 @@ test("ttsOpenrouterAgent sends /audio/speech with response_format mp3 and return
     globalThis.fetch = originalFetch;
   }
 });
+
+test("imageOpenrouterAgent keeps OpenRouter's usage.cost as costUSD", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(
+      JSON.stringify({
+        data: [{ b64_json: Buffer.from("png").toString("base64") }],
+        usage: { prompt_tokens: 10, completion_tokens: 200, total_tokens: 210, cost: 0.0123 },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    )) as typeof fetch;
+  try {
+    const result = await imageOpenrouterAgent(mockImageContext({ apiKey: "or-test-key" }));
+    assert.strictEqual(result?.usage?.costUSD, 0.0123);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

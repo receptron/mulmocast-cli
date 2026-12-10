@@ -208,3 +208,36 @@ test("usage callback is a no-op when undefined is passed directly", () => {
     ),
   );
 });
+
+test("usage callback carries an agent-reported costUSD", () => {
+  const collector = new UsageCollector();
+  const cb = createUsageCallback(makeContext(collector));
+  cb(makeLog({ result: { usage: { provider: "openrouter", model: "openai/gpt-image-2", inputTokens: 1, costUSD: 0.05 } } }), false);
+  assert.strictEqual(collector.snapshot()[0].costUSD, 0.05);
+});
+
+test("usage callback reads usage.cost from the openRouterAgent LLM shape", () => {
+  const collector = new UsageCollector();
+  const cb = createUsageCallback(makeContext(collector));
+  cb(
+    makeLog({
+      agentId: "openRouterAgent",
+      params: { model: "openai/gpt-4.1" },
+      result: { usage: { prompt_tokens: 1, completion_tokens: 2, total_tokens: 3, cost: 0.002 } },
+    }),
+    false,
+  );
+  const r = collector.snapshot()[0];
+  assert.strictEqual(r.provider, "openrouter");
+  assert.strictEqual(r.costUSD, 0.002);
+});
+
+test("usage callback omits costUSD when the provider reports none", () => {
+  const collector = new UsageCollector();
+  const cb = createUsageCallback(makeContext(collector));
+  cb(
+    makeLog({ agentId: "openAIAgent", params: { model: "gpt-4o" }, result: { usage: { prompt_tokens: 1, completion_tokens: 2, total_tokens: 3, cost: "x" } } }),
+    false,
+  );
+  assert.ok(!("costUSD" in collector.snapshot()[0]));
+});

@@ -24,7 +24,8 @@ const isAgentUsage = (value: unknown): value is AgentUsage => {
 const extractLLMUsage = (log: TransactionLog): AgentUsage | undefined => {
   const provider = log.agentId ? LLM_AGENT_TO_PROVIDER[log.agentId] : undefined;
   if (!provider) return undefined;
-  const result = log.result as { usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }; model?: unknown } | undefined;
+  const result = log.result as
+    { usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; cost?: unknown }; model?: unknown } | undefined;
   const u = result?.usage;
   if (!u || typeof u.prompt_tokens !== "number" || typeof u.total_tokens !== "number") return undefined;
   const pickModel = (): string => {
@@ -40,6 +41,7 @@ const extractLLMUsage = (log: TransactionLog): AgentUsage | undefined => {
     inputTokens: u.prompt_tokens,
     outputTokens: u.completion_tokens,
     totalTokens: u.total_tokens,
+    ...(typeof u.cost === "number" && { costUSD: u.cost }),
   };
 };
 
@@ -83,6 +85,7 @@ export const createUsageCallback = (target: MulmoStudioContext | UsageCollectorA
       totalTokens: usage.totalTokens,
       predictSec: usage.predictSec,
       inputChars: usage.inputChars,
+      ...(usage.costUSD !== undefined && { costUSD: usage.costUSD }),
       cached: false,
       retryAttempt: log.retryCount,
     });

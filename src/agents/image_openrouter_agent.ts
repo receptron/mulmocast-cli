@@ -36,6 +36,7 @@ const openRouterImageResponseSchema = z.object({
       prompt_tokens: z.number().optional(),
       completion_tokens: z.number().optional(),
       total_tokens: z.number().optional(),
+      cost: z.number().optional(),
     })
     .optional(),
 });
@@ -179,6 +180,7 @@ const extractImageUsage = (payload: OpenRouterImageResponse, model: string): Age
     inputTokens: payload.usage.prompt_tokens,
     outputTokens: payload.usage.completion_tokens,
     totalTokens: payload.usage.total_tokens,
+    ...(payload.usage.cost !== undefined && { costUSD: payload.usage.cost }),
   };
 };
 

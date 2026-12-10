@@ -772,7 +772,39 @@ const replicateLipSyncPricing: Record<string, ModelPricing> = Object.fromEntries
     .map(([model, params]) => [model, { unit: "seconds", perSecUSD: params.price_per_sec, asOf: REPLICATE_PRICING_AS_OF }]),
 );
 
+// From OpenRouter's public model list (https://openrouter.ai/api/v1/models), which prices TTS per input character.
+// Non-OpenAI image models are left unpriced: OpenRouter bills their image output tokens, whose count per image is not published.
+const OPENROUTER_PRICING_AS_OF = "2026-12-10";
+
+const openrouterTokenPricing = (inputPerMTokensUSD: number, outputPerMTokensUSD: number): ModelPricing => ({
+  unit: "tokens",
+  inputPerMTokensUSD,
+  outputPerMTokensUSD,
+  asOf: OPENROUTER_PRICING_AS_OF,
+});
+const openrouterCharPricing = (perMCharsUSD: number): ModelPricing => ({ unit: "chars", perMCharsUSD, asOf: OPENROUTER_PRICING_AS_OF });
+
+const openrouterPricing: Record<string, ModelPricing> = {
+  "elevenlabs/eleven-multilingual-v2": openrouterCharPricing(80),
+  "elevenlabs/eleven-v3": openrouterCharPricing(80),
+  "elevenlabs/eleven-flash-v2.5": openrouterCharPricing(40),
+  "elevenlabs/eleven-turbo-v2.5": openrouterCharPricing(40),
+  "mistralai/voxtral-mini-tts-3-0": openrouterCharPricing(13),
+  "mistralai/voxtral-mini-tts-2603": openrouterCharPricing(16),
+  "openai/gpt-image-2.5-sunburst": openrouterTokenPricing(8, 30),
+  "openai/gpt-image-2.5-flare": openrouterTokenPricing(8, 30),
+  "openai/gpt-image-2": openrouterTokenPricing(8, 30),
+  "openai/gpt-4.1": openrouterTokenPricing(2, 8),
+  "openai/gpt-4.1-mini": openrouterTokenPricing(0.4, 1.6),
+  "openai/gpt-5.6-sol": openrouterTokenPricing(5.5, 33),
+  "openai/gpt-5.6-terra": openrouterTokenPricing(2, 12),
+  "anthropic/claude-sonnet-5.5": openrouterTokenPricing(2, 10),
+  "anthropic/claude-sonnet-4.6": openrouterTokenPricing(3, 15),
+  "google/gemini-3.8-flash": openrouterTokenPricing(0.825, 4.125),
+};
+
 export const modelPricing: Record<string, Record<string, ModelPricing>> = {
+  openrouter: openrouterPricing,
   openai: {
     // https://developers.openai.com/api/docs/models/gpt-4o-mini-tts
     "gpt-4o-mini-tts": { unit: "tokens", inputPerMTokensUSD: 0.6, outputPerMTokensUSD: 12, asOf: "2026-07-03" },
