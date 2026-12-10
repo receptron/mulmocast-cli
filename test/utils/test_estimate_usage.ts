@@ -337,6 +337,15 @@ describe("estimateUsage: openrouter", () => {
     assert.equal(image.costUSD, undefined);
   });
 
+  it("prices Seedream 5.0 per image", () => {
+    const script = openrouterScript([{ speaker: "Presenter", text: "Hi", imagePrompt: "a cat" }], {
+      imageParams: { provider: "openrouter", model: "bytedance-seed/seedream-5-0-lite" },
+    });
+    const [image] = byProcess(estimateUsage(script), "image");
+    assert.deepEqual(image.imageCount, { value: 1, precision: "exact" });
+    assert.ok(Math.abs((image.costUSD ?? 0) - 0.035) < 1e-12);
+  });
+
   it("prices htmlImage on the OpenRouter LLM default", () => {
     const script = openrouterScript([{ speaker: "Presenter", text: "Hi", htmlPrompt: { prompt: "slide" } }], { htmlImageParams: { provider: "openrouter" } });
     const [html] = byProcess(estimateUsage(script), "htmlImage");

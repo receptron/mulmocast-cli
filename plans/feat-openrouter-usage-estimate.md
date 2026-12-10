@@ -5,12 +5,13 @@
 
 ## Changes
 - `modelPricing.openrouter`: TTS (per character), `openai/gpt-image-*` and the OpenRouter LLM list (per token), taken from OpenRouter's public model list (`https://openrouter.ai/api/v1/models`), `asOf` the day checked.
-- `estimate_usage.ts`: OpenRouter TTS builder (`inputChars`); OpenRouter image metrics — `openai/gpt-image-*` via OpenAI's output-token table (estimated), other models `imageCount` + heuristic input tokens, unpriced.
+- `estimate_usage.ts`: OpenRouter TTS builder (`inputChars`); OpenRouter image metrics — `openai/gpt-image-*` via OpenAI's output-token table (estimated), other models `imageCount` + heuristic input tokens. Seedream 5.0 priced per image (standard resolution).
 - Runtime: `AgentUsage` / `UsageRecord` gain optional `costUSD`; the image agent and the usage callback (LLM `usage.cost`) carry it when the provider returns a number.
 - `docs/api.md`: agent table rows, `costUSD` field, Known gaps entry for unpriced OpenRouter image models.
 
 ## Not changed
-- Non-OpenAI OpenRouter image models stay unpriced: the image output token count per image is not published.
+- `google/*` and `black-forest-labs/*` OpenRouter image models stay unpriced: their price depends on the output resolution OpenRouter picks.
+- Reference-image input is not estimated (same as every other provider); documented in Known gaps.
 - OpenRouter TTS runtime cost: the speech endpoint returns audio bytes only.
 
 ## Verification

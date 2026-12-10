@@ -773,7 +773,8 @@ const replicateLipSyncPricing: Record<string, ModelPricing> = Object.fromEntries
 );
 
 // From OpenRouter's public model list (https://openrouter.ai/api/v1/models), which prices TTS per input character.
-// Non-OpenAI image models are left unpriced: OpenRouter bills their image output tokens, whose count per image is not published.
+// Seedream 5.0 is priced per image at its standard resolution. Other non-OpenAI image models stay unpriced: their per-image
+// price depends on the output resolution, which OpenRouter picks from the aspect ratio.
 const OPENROUTER_PRICING_AS_OF = "2026-12-10";
 
 const openrouterTokenPricing = (inputPerMTokensUSD: number, outputPerMTokensUSD: number): ModelPricing => ({
@@ -783,6 +784,7 @@ const openrouterTokenPricing = (inputPerMTokensUSD: number, outputPerMTokensUSD:
   asOf: OPENROUTER_PRICING_AS_OF,
 });
 const openrouterCharPricing = (perMCharsUSD: number): ModelPricing => ({ unit: "chars", perMCharsUSD, asOf: OPENROUTER_PRICING_AS_OF });
+const openrouterImagePricing = (perImageUSD: number): ModelPricing => ({ unit: "images", perImageUSD, asOf: OPENROUTER_PRICING_AS_OF });
 
 const openrouterPricing: Record<string, ModelPricing> = {
   "elevenlabs/eleven-multilingual-v2": openrouterCharPricing(80),
@@ -794,6 +796,8 @@ const openrouterPricing: Record<string, ModelPricing> = {
   "openai/gpt-image-2.5-sunburst": openrouterTokenPricing(8, 30),
   "openai/gpt-image-2.5-flare": openrouterTokenPricing(8, 30),
   "openai/gpt-image-2": openrouterTokenPricing(8, 30),
+  "bytedance-seed/seedream-5-0-pro": openrouterImagePricing(0.045),
+  "bytedance-seed/seedream-5-0-lite": openrouterImagePricing(0.035),
   "openai/gpt-4.1": openrouterTokenPricing(2, 8),
   "openai/gpt-4.1-mini": openrouterTokenPricing(0.4, 1.6),
   "openai/gpt-5.6-sol": openrouterTokenPricing(5.5, 33),
