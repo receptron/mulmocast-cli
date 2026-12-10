@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.26.0](https://github.com/receptron/mulmocast-cli/releases/tag/2.26.0) (2026-12-10)
+
+- **OpenRouter provider** (#1673, thanks @emaliahiggins): `provider: "openrouter"` (`OPENROUTER_API_KEY`) for LLM, image generation and TTS. Optional `OPENROUTER_BASE_URL` and per-agent key overrides (`LLM_` / `IMAGE_` / `TTS_OPENROUTER_API_KEY`); existing OpenAI / Gemini / ElevenLabs settings are untouched. `estimateUsage` does not cover OpenRouter yet (#1674)
+- **Keenable web search for deep research** (#1670, thanks @KGKallasmaa): opt-in `keenableSearchAgent`. Tavily stays the default; Keenable is used when only `KEENABLE_API_KEY` is set or `MULMO_DEEP_RESEARCH_SEARCH=keenable`. An unknown `MULMO_DEEP_RESEARCH_SEARCH` value is now an error
+- **Anthropic default `claude-sonnet-5-5`** (#1678): scripts using `provider: "anthropic"` without a `model` now run on `claude-sonnet-5-5`. `@graphai/anthropic_agent` `^2.1.2` no longer sends `temperature` unless set, which newer Claude models reject. The retired `claude-sonnet-4-5-20250929` is removed from the model list (#1676)
+- **OpenAI model data** (#1675): `gpt-5.6-sol` priced at the standard rate (the promotional price ended); `gpt-5`, which shuts down on 2026-12-11, removed from the model list
+- **`@mulmocast/types` 2.26.0**: includes the OpenRouter provider entries and the model/pricing updates above
+- Dropped the unused `tar` resolution, which cleared the open Dependabot `tar` alerts (#1677)
+
+📦 **npm**: [`mulmocast@2.26.0`](https://www.npmjs.com/package/mulmocast/v/2.26.0), [`@mulmocast/types@2.26.0`](https://www.npmjs.com/package/@mulmocast/types/v/2.26.0)
+
 ## [2.25.0](https://github.com/receptron/mulmocast-cli/releases/tag/2.25.0) (2026-12-05)
 
 - **puppeteer 26** (#1671): mulmocast, `mulmocast-vision` and `avatarscript` all use puppeteer 26 (Chrome 158), so one puppeteer and one Chrome are installed. `mulmocast-vision` moves to `^2.0.0` (2.0.0 is 1.0.12 on puppeteer 26). If you install Chrome by hand (`npx puppeteer browsers install chrome`), run it again after upgrading
