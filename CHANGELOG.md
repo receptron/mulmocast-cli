@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.27.0](https://github.com/receptron/mulmocast-cli/releases/tag/2.27.0) (2026-12-10)
+
+- **OpenRouter in `estimateUsage`** (#1680, closes #1674): OpenRouter speakers now get a `tts` record (billed per character), and OpenRouter images and HTML slides get priced estimates. Prices come from OpenRouter's public model list: TTS, `openai/gpt-image-*`, Seedream 5.0 (per image) and the OpenRouter LLM list. FLUX and Gemini image models report `imageCount` without `costUSD`, because their price depends on the output resolution
+- **Provider-reported cost at runtime** (#1680): `AgentUsage` / `UsageRecord` gain an optional `costUSD`. The OpenRouter image agent records OpenRouter's `usage.cost`, and so do `openRouterAgent` LLM calls when the response includes it
+- **`@mulmocast/types` 2.27.0**: includes `costUSD` and the OpenRouter pricing data
+- `docs/api.md`: OpenRouter rows in the usage table; Known gaps now notes that no provider's estimate counts reference-image input
+
+📦 **npm**: [`mulmocast@2.27.0`](https://www.npmjs.com/package/mulmocast/v/2.27.0), [`@mulmocast/types@2.27.0`](https://www.npmjs.com/package/@mulmocast/types/v/2.27.0)
+
 ## [2.26.0](https://github.com/receptron/mulmocast-cli/releases/tag/2.26.0) (2026-12-10)
 
 - **OpenRouter provider** (#1673, thanks @emaliahiggins): `provider: "openrouter"` (`OPENROUTER_API_KEY`) for LLM, image generation and TTS. Optional `OPENROUTER_BASE_URL` and per-agent key overrides (`LLM_` / `IMAGE_` / `TTS_OPENROUTER_API_KEY`); existing OpenAI / Gemini / ElevenLabs settings are untouched. `estimateUsage` does not cover OpenRouter yet (#1674)
