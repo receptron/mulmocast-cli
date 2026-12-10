@@ -331,14 +331,15 @@ A `UsageCollector` is automatically created inside `initializeContextFromFiles` 
 ```ts
 type UsageRecord = {
   agent: string; // "imageOpenaiAgent" | "ttsGeminiAgent" | "openAIAgent" | …
-  provider: string; // "openai" | "google" | "replicate" | "elevenlabs" | "kotodama" | "gemini" | "anthropic" | "groq"
+  provider: string; // "openai" | "google" | "replicate" | "elevenlabs" | "kotodama" | "gemini" | "anthropic" | "groq" | "openrouter"
   model: string; // resolved model name as actually used
   beatIndex?: number; // from the mapAgent that dispatched the call
   inputTokens?: number; // LLM / token-billed image / Gemini TTS
   outputTokens?: number;
   totalTokens?: number;
   predictSec?: number; // Replicate (metrics.predict_time) and Veo (ffprobed mp4)
-  inputChars?: number; // char-billed TTS (openai legacy / google / kotodama / elevenlabs)
+  inputChars?: number; // char-billed TTS (openai legacy / google / kotodama / elevenlabs / openrouter)
+  costUSD?: number; // billed amount the provider reported (OpenRouter usage.cost), when present
   cached: boolean; // always false in practice — cache hits don't fire the callback at all
   retryAttempt?: number; // from log.retryCount
   timestamp: string; // ISO-8601
@@ -358,6 +359,7 @@ type AgentUsage = {
   totalTokens?: number;
   predictSec?: number;
   inputChars?: number;
+  costUSD?: number; // billed amount the provider reported (OpenRouter's usage.cost)
 };
 ```
 
@@ -382,6 +384,9 @@ type AgentUsage = {
 | `geminiAgent` (`@graphai/gemini_agent`)       | google     | `gemini-*`                                                     | ✅          | ✅           | ✅          | —                 | —                                                        |
 | `anthropicAgent` (`@graphai/anthropic_agent`) | anthropic  | `claude-*`                                                     | ✅          | ✅           | ✅          | —                 | —                                                        |
 | `groqAgent` (`@graphai/groq_agent`)           | groq       | (Groq-hosted)                                                  | ✅          | ✅           | ✅          | —                 | —                                                        |
+| `imageOpenrouterAgent`                        | openrouter | `openai/gpt-image-*`, `google/gemini-*-image`, …               | ✅          | ✅           | ✅          | —                 | — (`costUSD` from `usage.cost`)                          |
+| `ttsOpenrouterAgent`                          | openrouter | `elevenlabs/*`, `mistralai/voxtral-*`                          | —           | —            | —           | —                 | ✅                                                       |
+| `openRouterAgent`                             | openrouter | `openai/*`, `anthropic/*`, `google/*`                          | ✅          | ✅           | ✅          | —                 | — (`costUSD` from `usage.cost` when returned)            |
 
 ### CLI dump (no code change required)
 
@@ -457,6 +462,8 @@ Mulmocast caches generated media on disk. When a beat is re-run and the artifact
 - **gpt-4o-mini-tts** is token-billed (text input + audio output) but OpenAI does not expose per-call token usage in the response or headers (probed and documented in PR #1439 / issue #1428). `inputChars: text.length` is the only signal mulmocast surfaces at runtime; [`estimateUsage`](#pre-run-estimation-estimateusage) fills the gap with tokenized input (`o200k_base`) and audio tokens ≈ 50/s.
 - **Web search** (Tavily by default for `deepResearch`; Keenable when only `KEENABLE_API_KEY` is set or `MULMO_DEEP_RESEARCH_SEARCH=keenable`; not used by the regular generation flow) is per-request billed and not surfaced. Out of scope (closed via #1446).
 - **Whisper transcription** (only by `mulmo tool whisper`) is per-minute billed and not surfaced. Out of scope (closed via #1445).
+- **OpenRouter images**: `openai/gpt-image-*` reuses OpenAI's output-token table (marked `estimated`); Seedream 5.0 is priced per image at its standard resolution. Other models (`google/*`, `black-forest-labs/*`) are priced by output resolution, which OpenRouter picks from the aspect ratio, so `estimateUsage` reports `imageCount` without `costUSD`. At runtime the image agent records OpenRouter's own `usage.cost` as `costUSD`. OpenRouter TTS returns audio bytes only, so its runtime record has `inputChars` and no cost.
+- **Reference images** sent as image input (`imageParams.images`, `beat.images`) are not counted in `estimateUsage` for any provider; their input charge is left out of `costUSD`.
 - **Standalone CLI tools** (`mulmo tool scripting`, `mulmo tool whisper`, `mulmo tool sound_effect`) do not initialize a `MulmoStudioContext`. They are not part of the billed API surface.
 
 ### Pre-run estimation (`estimateUsage`)

@@ -168,8 +168,15 @@ const buildKotodamaTts = ({ speaker, text, textIsFinal, beatIndex, lang }: TtsBu
   return { process: "tts", beatIndex, lang, provider: "kotodama", model: speaker.voiceId, inputChars: metric(text.length, textIsFinal) };
 };
 
+const buildOpenRouterTts = ({ speaker, text, textIsFinal, beatIndex, lang }: TtsBuilderInput): UsageEstimate => {
+  // OpenRouter bills TTS per input character for every TTS model it lists.
+  const model = speaker.model ?? provider2TTSAgent.openrouter.defaultModel;
+  return { process: "tts", beatIndex, lang, provider: "openrouter", model, inputChars: metric(text.length, textIsFinal) };
+};
+
 const ttsRecordBuilders: Record<string, (input: TtsBuilderInput) => UsageEstimate> = {
   openai: buildOpenAITts,
+  openrouter: buildOpenRouterTts,
   gemini: buildGeminiTts,
   google: buildGoogleTts,
   elevenlabs: buildElevenLabsTts,
@@ -234,8 +241,26 @@ type ImageRecordInput = {
   refKey?: string;
 };
 
+const OPENROUTER_OPENAI_PREFIX = "openai/";
+
+// OpenRouter passes openai/gpt-image-* through to OpenAI, so OpenAI's output-token table applies; the
+// request framing and the aspect-ratio-to-size mapping are OpenRouter's, so both metrics are estimates.
+const buildOpenRouterImageMetrics = (model: string, prompt: string, canvasSize: MulmoCanvasDimension, quality?: string) => {
+  if (!model.startsWith(OPENROUTER_OPENAI_PREFIX)) {
+    return { inputTokens: estimated(countHeuristicTokens(prompt)), imageCount: exact(1) };
+  }
+  const openAIModel = model.slice(OPENROUTER_OPENAI_PREFIX.length);
+  return {
+    inputTokens: estimated(countOpenAITokens(prompt) + GPT_IMAGE_INPUT_OVERHEAD_TOKENS),
+    outputTokens: estimated(gptImageOutputMetric(openAIModel, canvasSize, quality).value),
+  };
+};
+
 const buildImageRecord = ({ process, provider, model, prompt, canvasSize, quality, beatIndex, refKey }: ImageRecordInput): UsageEstimate => {
   const base = { process, beatIndex, refKey, provider, model };
+  if (provider === "openrouter") {
+    return { ...base, ...buildOpenRouterImageMetrics(model, prompt, canvasSize, quality) };
+  }
   if (provider === "openai") {
     return {
       ...base,

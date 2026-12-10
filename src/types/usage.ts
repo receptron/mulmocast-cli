@@ -8,6 +8,8 @@ export type AgentUsage = {
   totalTokens?: number;
   predictSec?: number;
   inputChars?: number;
+  // Billed amount the provider reported for this call (OpenRouter returns usage.cost).
+  costUSD?: number;
 };
 
 export type UsageRecord = {
@@ -20,6 +22,7 @@ export type UsageRecord = {
   totalTokens?: number;
   predictSec?: number;
   inputChars?: number;
+  costUSD?: number;
   cached: boolean;
   retryAttempt?: number;
   timestamp: string;

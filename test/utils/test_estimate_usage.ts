@@ -291,3 +291,65 @@ describe("estimateUsage: pricing edges", () => {
     assert.equal(byProcess(records, "image").length, 0);
   });
 });
+
+describe("estimateUsage: openrouter", () => {
+  const openrouterScript = (beats: BeatInput[], extra: Record<string, unknown> = {}) =>
+    makeScript(beats, {
+      speechParams: { speakers: { Presenter: { provider: "openrouter", voiceId: "sarah", displayName: { en: "Presenter" } } } },
+      ...extra,
+    });
+
+  it("emits a per-character tts record priced from OpenRouter", () => {
+    const tts = byProcess(estimateUsage(openrouterScript([{ speaker: "Presenter", text: "Hello world" }])), "tts");
+    assert.equal(tts.length, 1);
+    assert.equal(tts[0].provider, "openrouter");
+    assert.equal(tts[0].model, "elevenlabs/eleven-multilingual-v2");
+    assert.deepEqual(tts[0].inputChars, { value: 11, precision: "exact" });
+    assert.ok(Math.abs((tts[0].costUSD ?? 0) - (11 * 80) / 1_000_000) < 1e-12);
+  });
+
+  it("keeps an explicit tts model and leaves an unpriced one without cost", () => {
+    const script = openrouterScript([{ speaker: "Presenter", text: "Hi" }], {
+      speechParams: { speakers: { Presenter: { provider: "openrouter", voiceId: "sarah", model: "vendor/unknown-tts", displayName: { en: "Presenter" } } } },
+    });
+    const tts = byProcess(estimateUsage(script), "tts");
+    assert.equal(tts[0].model, "vendor/unknown-tts");
+    assert.equal(tts[0].costUSD, undefined);
+  });
+
+  it("estimates openai/gpt-image-* through OpenAI's output-token table, priced", () => {
+    const script = openrouterScript([{ speaker: "Presenter", text: "Hi", imagePrompt: "a cat" }], { imageParams: { provider: "openrouter", quality: "low" } });
+    const [image] = byProcess(estimateUsage(script), "image");
+    assert.equal(image.model, "openai/gpt-image-2.5-sunburst");
+    assert.equal(image.inputTokens?.precision, "estimated");
+    assert.deepEqual(image.outputTokens, { value: 400, precision: "estimated" });
+    assert.equal(image.imageCount, undefined);
+    assert.ok((image.costUSD ?? 0) > 0);
+  });
+
+  it("counts images for non-OpenAI OpenRouter image models, unpriced", () => {
+    const script = openrouterScript([{ speaker: "Presenter", text: "Hi", imagePrompt: "a cat" }], {
+      imageParams: { provider: "openrouter", model: "google/gemini-3.1-flash-lite-image" },
+    });
+    const [image] = byProcess(estimateUsage(script), "image");
+    assert.deepEqual(image.imageCount, { value: 1, precision: "exact" });
+    assert.equal(image.outputTokens, undefined);
+    assert.equal(image.costUSD, undefined);
+  });
+
+  it("prices Seedream 5.0 per image", () => {
+    const script = openrouterScript([{ speaker: "Presenter", text: "Hi", imagePrompt: "a cat" }], {
+      imageParams: { provider: "openrouter", model: "bytedance-seed/seedream-5-0-lite" },
+    });
+    const [image] = byProcess(estimateUsage(script), "image");
+    assert.deepEqual(image.imageCount, { value: 1, precision: "exact" });
+    assert.ok(Math.abs((image.costUSD ?? 0) - 0.035) < 1e-12);
+  });
+
+  it("prices htmlImage on the OpenRouter LLM default", () => {
+    const script = openrouterScript([{ speaker: "Presenter", text: "Hi", htmlPrompt: { prompt: "slide" } }], { htmlImageParams: { provider: "openrouter" } });
+    const [html] = byProcess(estimateUsage(script), "htmlImage");
+    assert.equal(html.model, "openai/gpt-4.1");
+    assert.ok((html.costUSD ?? 0) > 0);
+  });
+});
