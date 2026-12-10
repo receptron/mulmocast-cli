@@ -331,14 +331,15 @@ A `UsageCollector` is automatically created inside `initializeContextFromFiles` 
 ```ts
 type UsageRecord = {
   agent: string; // "imageOpenaiAgent" | "ttsGeminiAgent" | "openAIAgent" | …
-  provider: string; // "openai" | "google" | "replicate" | "elevenlabs" | "kotodama" | "gemini" | "anthropic" | "groq"
+  provider: string; // "openai" | "google" | "replicate" | "elevenlabs" | "kotodama" | "gemini" | "anthropic" | "groq" | "openrouter"
   model: string; // resolved model name as actually used
   beatIndex?: number; // from the mapAgent that dispatched the call
   inputTokens?: number; // LLM / token-billed image / Gemini TTS
   outputTokens?: number;
   totalTokens?: number;
   predictSec?: number; // Replicate (metrics.predict_time) and Veo (ffprobed mp4)
-  inputChars?: number; // char-billed TTS (openai legacy / google / kotodama / elevenlabs)
+  inputChars?: number; // char-billed TTS (openai legacy / google / kotodama / elevenlabs / openrouter)
+  costUSD?: number; // billed amount the provider reported (OpenRouter usage.cost), when present
   cached: boolean; // always false in practice — cache hits don't fire the callback at all
   retryAttempt?: number; // from log.retryCount
   timestamp: string; // ISO-8601
