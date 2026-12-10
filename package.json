@@ -101,7 +101,7 @@
   "dependencies": {
     "@google-cloud/text-to-speech": "^7.2.0",
     "@google/genai": "^3.7.0",
-    "@graphai/anthropic_agent": "^2.1.0",
+    "@graphai/anthropic_agent": "^2.1.2",
     "@graphai/browserless_agent": "^2.0.4",
     "@graphai/gemini_agent": "^2.1.0",
     "@graphai/groq_agent": "^2.1.0",
