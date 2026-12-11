@@ -1,6 +1,41 @@
 import test from "node:test";
 import assert from "node:assert";
-import { stripHtmlTags, calculateTimingRatios } from "../../src/actions/captions.js";
+import { stripHtmlTags, calculateTimingRatios, splitTextByDelimiters } from "../../src/actions/captions.js";
+
+test("splitTextByDelimiters: splits English sentences on punctuation followed by a space", () => {
+  assert.deepStrictEqual(splitTextByDelimiters("First sentence. Second sentence. Third sentence.", [". "]), [
+    "First sentence.",
+    "Second sentence.",
+    "Third sentence.",
+  ]);
+});
+
+test("splitTextByDelimiters: supports several string delimiters", () => {
+  assert.deepStrictEqual(splitTextByDelimiters("Ready? Go. Finish.", ["? ", ". "]), ["Ready?", "Go.", "Finish."]);
+});
+
+test("splitTextByDelimiters: treats regex metacharacters as literal text", () => {
+  assert.deepStrictEqual(splitTextByDelimiters("one.*two.*three", [".*"]), ["one.*", "two.*", "three"]);
+});
+
+test("splitTextByDelimiters: matches delimiters containing multiple Unicode code points", () => {
+  assert.deepStrictEqual(splitTextByDelimiters("Start👩‍💻Next👩‍💻", ["👩‍💻"]), ["Start👩‍💻", "Next👩‍💻"]);
+});
+
+test("splitTextByDelimiters: preserves single-character splitting and keeps punctuation", () => {
+  assert.deepStrictEqual(splitTextByDelimiters("一。二？三！", ["。", "？", "！"]), ["一。", "二？", "三！"]);
+});
+
+test("splitTextByDelimiters: ignores empty delimiters without splitting every character", () => {
+  assert.deepStrictEqual(splitTextByDelimiters("One. Two.", ["", ". "]), ["One.", "Two."]);
+  assert.deepStrictEqual(splitTextByDelimiters("unchanged", [""]), ["unchanged"]);
+});
+
+test("splitTextByDelimiters: preserves empty input and text without a matching delimiter", () => {
+  assert.deepStrictEqual(splitTextByDelimiters("", [". "]), [""]);
+  assert.deepStrictEqual(splitTextByDelimiters("no split", []), ["no split"]);
+  assert.deepStrictEqual(splitTextByDelimiters("no match", [". "]), ["no match"]);
+});
 
 // --- stripHtmlTags ---
 
