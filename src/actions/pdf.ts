@@ -12,7 +12,7 @@ import { interpolate } from "../utils/html_render.js";
 import { guardRenderPage } from "../utils/render_network_guard.js";
 import { strictNetworkLaunchArgs, withRenderContentSecurityPolicy, type RenderNetworkOptions } from "../utils/render_network_policy.js";
 import { safeFetch, FETCH_DOWNLOAD_TIMEOUT_MS } from "../utils/fetch.js";
-import { pdfImageTag } from "../utils/pdf_image_tag.js";
+import { pdfDocumentHead, pdfImageTag } from "../utils/pdf_html.js";
 import { MulmoStudioContextMethods } from "../methods/mulmo_studio_context.js";
 
 const isCI = process.env.CI === "true";
@@ -158,8 +158,7 @@ const generatePDFHTML = async (context: MulmoStudioContext, pdfMode: PDFMode, pd
 
   const template = getHTMLFile(`pdf_${pdfMode}`);
   const baseTemplateData: Record<string, string> = {
-    lang,
-    title: studio.script.title || "MulmoCast PDF",
+    ...pdfDocumentHead(lang, studio.script.title || "MulmoCast PDF"),
     page_size: pageSize,
     pages: pagesHTML,
   };

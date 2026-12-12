@@ -3,8 +3,8 @@
  * Node render path and the browser fragment path embed the same values and must neutralize
  * them the same way.
  *
- * HTML text and attributes are handled by escapeHtml from @mulmocast/deck; this module exists
- * only for the inline-script context, which that helper does not cover.
+ * HTML text and attributes are handled by escapeHtml from @mulmocast/deck; this module covers
+ * the contexts that helper does not: inline scripts, CSS strings and markdown link destinations.
  *
  * The lookup goes through a Map rather than an object literal so a value naming an
  * Object.prototype member cannot resolve through the prototype chain.
@@ -52,12 +52,13 @@ export const neutralizeStyleTerminator = (css: string): string => css.replace(/<
 
 // CommonMark reads a bare markdown link destination up to whitespace, a control character or
 // an unbalanced `)`; one starting with `<` is read as the pointy form; and a backslash before
-// ASCII punctuation is consumed as an escape (a Windows path `dir\#x.png` loses its separator).
+// ASCII punctuation is consumed as an escape (a Windows path `dir\#x.png` loses its separator),
+// as is a trailing one by the `)` that closes the link.
 // Such a path is written in the `<…>` form instead, where `\`, `<` and `>` are made literal with
 // a backslash and line endings, which that form cannot hold, are percent-encoded. Every other
 // path is returned unchanged, so ordinary output stays byte-for-byte what it was. Interior `<`
 // and `>` are allowed in a bare destination and do not trigger the rewrite.
-const MARKDOWN_DESTINATION_BREAKERS = /\s|[()]|^<|\\[!-/:-@[-`{-~]/;
+const MARKDOWN_DESTINATION_BREAKERS = /\s|[()]|^<|\\[!-/:-@[-`{-~]|\\$/;
 const MARKDOWN_POINTY_ESCAPES = /[\\<>]/g;
 const LINE_ENDING_ENCODINGS = new Map([
   ["\n", "%0A"],

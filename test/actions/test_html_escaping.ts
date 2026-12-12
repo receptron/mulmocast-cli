@@ -111,9 +111,12 @@ test("an ordinary markdown image link is emitted unchanged", async () => {
 });
 
 // The PDF page generators are not exported (actions/index.ts re-exports this module), so the
-// wiring is pinned by reading the source: every image on a page goes through pdfImageTag.
-test("pdf.ts builds every <img> through pdfImageTag", () => {
+// wiring is pinned by reading the source: every image goes through pdfImageTag, the head through pdfDocumentHead.
+test("pdf.ts builds every <img> and the document head through the escaping helpers", () => {
   const source = fs.readFileSync(path.resolve(import.meta.dirname, "../../src/actions/pdf.ts"), "utf8");
   assert.strictEqual(source.match(/<img/g)?.length ?? 0, 0, "no hand-built <img> may remain");
   assert.strictEqual(source.match(/pdfImageTag\(/g)?.length ?? 0, 3, "slide, talk and handout pages each use the helper");
+  assert.ok(source.includes("...pdfDocumentHead(lang, "), "the page's lang and title go through pdfDocumentHead");
+  const rawHeadEntry = source.split("\n").some((line) => ["lang,", "lang:", "title:"].some((entry) => line.trim().startsWith(entry)));
+  assert.ok(!rawHeadEntry, "no raw lang or title in the template data");
 });
