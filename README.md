@@ -501,6 +501,14 @@ mulmo images untrusted.json --strict-network
 
 The renderer may then load only files in the script's folder and mulmocast's output folders, `data:` / `blob:` URLs, and the CDNs mulmocast's own templates use (`cdn.tailwindcss.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, and on `cdn.jsdelivr.net` only the mermaid and Chart.js files the templates load). Anything else — other local files, remote images in the script, `fetch`, WebSockets, WebRTC, popups, preconnect hints — is blocked, and each blocked request is logged (`strict network: blocked …`). Files next to the script in the same folder remain readable, so keep an untrusted script in a folder of its own (a script loaded by URL gets the output folders only). Requests to the allowed CDNs still reach those providers, so treat what a page sends there as visible to them. Strict mode guards what the browser loads; files the script names with `kind: "path"` (images, movies, logos, mermaid or remotion code) are read by mulmocast itself and are not restricted yet ([#1622](https://github.com/receptron/mulmocast-cli/issues/1622)). Remotion beats are always guarded this way. The `vision` beat renders in its own browser inside `mulmocast-vision`, which the guard cannot reach, so in strict mode a `vision` beat stops with an error instead of rendering unguarded.
 
+### Headless-browser timeouts on a slow machine
+
+Each call the renderer makes to the headless browser (a screenshot, an evaluate) gives up after Puppeteer's `protocolTimeout`, 180 seconds by default. On a heavily loaded host, or with a slow page, raise it with `MULMO_PUPPETEER_PROTOCOL_TIMEOUT_MS` (milliseconds; a value that is not a positive integer, or is larger than Node's timer limit of 2147483647, keeps the default). A screenshot that times out is retried twice before the beat fails.
+
+```bash
+MULMO_PUPPETEER_PROTOCOL_TIMEOUT_MS=600000 mulmo movie script.json
+```
+
 ## Cache and Re-run
 
 When running the same `mulmo` command multiple times, previously generated files are treated as cache. For example, audio or image files will not be regenerated if they already exist.

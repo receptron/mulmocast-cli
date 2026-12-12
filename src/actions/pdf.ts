@@ -8,7 +8,7 @@ import { MulmoStudioContext, MulmoCanvasDimension, PDFMode, PDFSize } from "../t
 import { MulmoPresentationStyleMethods } from "../methods/index.js";
 import { localizedText, isHttp } from "../utils/utils.js";
 import { getOutputPdfFilePath, writingMessage, getHTMLFile, mulmoCreditPath } from "../utils/file.js";
-import { interpolate } from "../utils/html_render.js";
+import { interpolate, puppeteerProtocolTimeoutMs } from "../utils/html_render.js";
 import { guardRenderPage } from "../utils/render_network_guard.js";
 import { strictNetworkLaunchArgs, withRenderContentSecurityPolicy, type RenderNetworkOptions } from "../utils/render_network_policy.js";
 import { safeFetch, FETCH_DOWNLOAD_TIMEOUT_MS } from "../utils/fetch.js";
@@ -210,6 +210,7 @@ const generatePDF = async (context: MulmoStudioContext, pdfMode: PDFMode, pdfSiz
   const network = MulmoStudioContextMethods.getRenderNetworkOptions(context);
   const browser = await puppeteer.launch({
     args: [...(isCI ? ["--no-sandbox"] : []), ...(network.strictNetwork ? strictNetworkLaunchArgs() : [])],
+    protocolTimeout: puppeteerProtocolTimeoutMs(),
   });
 
   try {
