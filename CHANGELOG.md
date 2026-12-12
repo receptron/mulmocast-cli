@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.28.0](https://github.com/receptron/mulmocast-cli/releases/tag/2.28.0) (2026-12-12)
+
+- **`hollywood_presentation` template** (#1686, closes #1683): a business presentation (textSlide, markdown, mermaid, chart) with Hollywood-trailer sound design. The sounds are JingleScript scores in each beat's `soundEffects`: a braam on the opening, a riser into a boom on the key reveal, a dread drone under tension, whooshes between sections, a bell on the close. A test checks every JingleScript score in `scripts/templates`
+- **Headless-browser timeouts** (#1687, closes #1366): `MULMO_PUPPETEER_PROTOCOL_TIMEOUT_MS` sets Puppeteer's `protocolTimeout` for every browser mulmocast launches (default unchanged, 180 seconds). A screenshot that times out is retried twice before the beat fails. See README "Headless-browser timeouts on a slow machine"
+- **Escaping in PDF and markdown output** (#1688, closes #1535): the PDF page's image `src`, `<html lang>` and `<title>` are HTML-escaped. `mulmo markdown` writes an image path containing spaces, parentheses, control characters or a backslash escape in the `<…>` form, so it renders instead of breaking the link. Ordinary output is unchanged
+
+📦 **npm**: [`mulmocast@2.28.0`](https://www.npmjs.com/package/mulmocast/v/2.28.0)
+
 ## [2.27.1](https://github.com/receptron/mulmocast-cli/releases/tag/2.27.1) (2026-12-12)
 
 - **Dependency updates** (#1684): `jinglescript` ^1.8.0, `@inquirer/input` / `@inquirer/select` 6 (same Node floor as mulmocast), `@google/genai` ^3.9.0, `@google-cloud/text-to-speech` ^7.3.0, `jsdom` ^31.2.0, `puppeteer` ^26.1.0, remotion 4.0.549, and other minor/patch updates. `yarn audit`: 0 vulnerabilities
