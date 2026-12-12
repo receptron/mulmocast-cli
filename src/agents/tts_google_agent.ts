@@ -3,6 +3,7 @@ import type { AgentFunction, AgentFunctionInfo } from "graphai";
 import * as textToSpeech from "@google-cloud/text-to-speech";
 import type { ServiceError } from "google-gax";
 import { agentGenerationError, audioAction, audioFileTarget } from "../utils/error_cause.js";
+import { googleVoiceSelection } from "../utils/google_tts_voice.js";
 
 import type { GoogleTTSAgentParams, AgentBufferResult, AgentTextInputs, AgentErrorResult } from "../types/agent.js";
 import type { AgentUsage } from "../types/usage.js";
@@ -23,22 +24,9 @@ const getPrompt = (text: string, instructions?: string) => {
 
 export const ttsGoogleAgent: AgentFunction<GoogleTTSAgentParams, AgentBufferResult | AgentErrorResult, AgentTextInputs> = async ({ namedInputs, params }) => {
   const { text } = namedInputs;
-  const { voice, suppressError, speed, model, instructions } = params;
+  const { voice, suppressError, speed, model, instructions, languageCode, ssmlGender } = params;
   const useGeminiPrompt = Boolean(model && instructions);
-
-  // Construct the voice request
-  const voiceParams: textToSpeech.protos.google.cloud.texttospeech.v1.IVoiceSelectionParams = {
-    languageCode: "en-US", // TODO: Make this configurable
-    ssmlGender: "FEMALE", // TODO: Make this configurable
-  };
-
-  if (voice) {
-    voiceParams.name = voice;
-  }
-
-  if (model) {
-    voiceParams.modelName = model;
-  }
+  const voiceParams = googleVoiceSelection({ voice, model, languageCode, ssmlGender });
 
   // Construct the request
   const request: textToSpeech.protos.google.cloud.texttospeech.v1.ISynthesizeSpeechRequest = {

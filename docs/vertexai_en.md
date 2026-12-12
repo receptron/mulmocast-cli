@@ -106,6 +106,24 @@ Add `vertexai_project` to `imageParams` or `movieParams`:
 
 You can use Google Cloud TTS or Gemini TTS via Vertex AI. TTS is authenticated via ADC and does not require `vertexai_project`. See the [test script](../scripts/test/test_vertexai.json) for configuration examples.
 
+Google Cloud TTS sends `languageCode: "en-US"` and `ssmlGender: "FEMALE"` unless the speaker (or beat) sets them in `speechOptions`. With a voice name such as `ja-JP-Neural2-B`, set the matching language:
+
+```json
+{
+  "speechParams": {
+    "speakers": {
+      "Presenter": {
+        "provider": "google",
+        "voiceId": "ja-JP-Neural2-B",
+        "speechOptions": { "languageCode": "ja-JP", "ssmlGender": "MALE" }
+      }
+    }
+  }
+}
+```
+
+`ssmlGender` is one of `MALE`, `FEMALE`, `NEUTRAL`, `SSML_VOICE_GENDER_UNSPECIFIED`. Changing either one regenerates that beat's audio.
+
 ### Beat-Level Overrides
 
 When changing the model for individual beats, you also need to specify `vertexai_project` and `vertexai_location`:

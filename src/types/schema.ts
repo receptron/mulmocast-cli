@@ -35,6 +35,8 @@ export const speechOptionsSchema = z
     decoration: z.string().optional(), // for kotodama. default: neutral
     stability: z.number().optional(), // for elevenLabs
     similarity_boost: z.number().optional(), // for elevenLabs
+    languageCode: z.string().optional().describe("Google TTS: BCP-47 language code of the voice, such as ja-JP. Default en-US"),
+    ssmlGender: z.enum(["MALE", "FEMALE", "NEUTRAL", "SSML_VOICE_GENDER_UNSPECIFIED"]).optional().describe("Google TTS: voice gender. Default FEMALE"),
   })
   .strict();
 

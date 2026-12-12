@@ -38,6 +38,7 @@ import { provider2TTSAgent } from "../types/provider2agent.js";
 import { invalidAudioSourceError } from "../utils/error_cause.js";
 
 import { MulmoStudioContextMethods } from "../methods/mulmo_studio_context.js";
+import { googleVoiceCacheKeyParts } from "../utils/google_tts_voice.js";
 import { MulmoMediaSourceMethods } from "../methods/mulmo_media_source.js";
 
 dotenv.config({ quiet: true });
@@ -74,6 +75,7 @@ export const getBeatAudioPathOrUrl = (text: string, context: MulmoStudioContext,
     speechOptions?.decoration ?? "",
     speechOptions?.stability ?? "",
     speechOptions?.similarity_boost ?? "",
+    ...googleVoiceCacheKeyParts(speechOptions ?? {}),
   ].join(":");
   GraphAILogger.log(`getBeatAudioPathOrUrl [${hash_string}]`);
   const audioFileName = `${context.studio.filename}_${text2hash(hash_string)}`;
@@ -168,6 +170,8 @@ const graph_tts: GraphData = {
           decoration: ":preprocessor.speechOptions.decoration",
           stability: ":preprocessor.speechOptions.stability",
           similarityBoost: ":preprocessor.speechOptions.similarity_boost",
+          languageCode: ":preprocessor.speechOptions.languageCode",
+          ssmlGender: ":preprocessor.speechOptions.ssmlGender",
           model: ":preprocessor.model",
         },
       },

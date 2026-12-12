@@ -106,6 +106,24 @@ gcloud auth application-default print-access-token
 
 Vertex AI 経由で Google Cloud TTS または Gemini TTS を使用できます。TTS は ADC で認証され、`vertexai_project` の指定は不要です。設定例は [テスト用スクリプト](../scripts/test/test_vertexai.json) を参照してください。
 
+Google Cloud TTS には、話者（またはビート）の `speechOptions` で指定しない限り `languageCode: "en-US"` と `ssmlGender: "FEMALE"` が送られます。`ja-JP-Neural2-B` のような音声名を使うときは、言語も合わせて指定してください:
+
+```json
+{
+  "speechParams": {
+    "speakers": {
+      "Presenter": {
+        "provider": "google",
+        "voiceId": "ja-JP-Neural2-B",
+        "speechOptions": { "languageCode": "ja-JP", "ssmlGender": "MALE" }
+      }
+    }
+  }
+}
+```
+
+`ssmlGender` は `MALE` / `FEMALE` / `NEUTRAL` / `SSML_VOICE_GENDER_UNSPECIFIED` のいずれかです。どちらかを変えると、そのビートの音声は作り直されます。
+
 ### beat レベルでのオーバーライド
 
 個別の beat でモデルを変更する場合、`vertexai_project` と `vertexai_location` も指定が必要です：

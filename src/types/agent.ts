@@ -15,6 +15,7 @@ export type OpenAIImageOptions = {
 };
 
 import type { AgentUsage } from "./usage.js";
+import type { SpeechOptions } from "./type.js";
 
 export type AgentBufferResult = { buffer?: Buffer; saved?: string; text?: string; usage?: AgentUsage };
 export type AgentPromptInputs = { prompt: string };
@@ -107,6 +108,8 @@ export type GoogleTTSAgentParams = TTSAgentParams & {
   speed: number;
   model: string;
   instructions: string;
+  languageCode?: SpeechOptions["languageCode"];
+  ssmlGender?: SpeechOptions["ssmlGender"];
 };
 
 export type ElevenlabsTTSAgentParams = TTSAgentParams & {
