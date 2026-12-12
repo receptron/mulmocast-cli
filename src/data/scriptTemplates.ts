@@ -483,6 +483,588 @@ export const scriptTemplates = [
     },
     beats: [
       {
+        image: {
+          slide: {
+            subtitle: "Tom Johnson",
+            title: "This is the title of the presentation",
+          },
+          type: "textSlide",
+        },
+        soundEffects: [
+          {
+            source: {
+              kind: "jinglescript",
+              score: {
+                format: "jinglescript/1",
+                instruments: {
+                  braam: {
+                    blocks: [
+                      {
+                        detune: -12,
+                        level: 0.7,
+                        osc: "saw",
+                      },
+                      {
+                        detune: 12,
+                        level: 0.7,
+                        osc: "saw",
+                      },
+                      {
+                        level: 0.4,
+                        osc: "square",
+                        ratio: 0.5,
+                      },
+                      {
+                        osc: "sine",
+                        ratio: 0.5,
+                      },
+                      {
+                        cutoff: 350,
+                        filter: "lowpass",
+                        q: 1.5,
+                        sweep: 2,
+                        sweepTime: 1.5,
+                      },
+                      {
+                        env: {
+                          attack: 0.08,
+                          decay: 0.8,
+                          release: 1.5,
+                          sustain: 0.75,
+                        },
+                      },
+                    ],
+                    description: "Braam: detuned low saws swelling, with a sub under them",
+                    kind: "sfx",
+                    length: 4.5,
+                    pitch: "C2",
+                  },
+                  subDrop: {
+                    blocks: [
+                      {
+                        osc: "sine",
+                      },
+                      {
+                        level: 0.15,
+                        osc: "triangle",
+                        ratio: 2,
+                      },
+                      {
+                        pitchEnv: {
+                          from: 12,
+                          time: 1.2,
+                          to: 0,
+                        },
+                      },
+                      {
+                        env: {
+                          attack: 0.003,
+                          decay: 3.5,
+                        },
+                      },
+                    ],
+                    description: "Sub drop: a pure sine falling an octave into 33 Hz",
+                    kind: "sfx",
+                    length: 3.5,
+                    pitch: "C1",
+                  },
+                },
+                length: {
+                  seconds: 6,
+                },
+                seed: 1,
+                tempo: 120,
+                title: "Opening: braam over a sub drop",
+                tracks: [
+                  {
+                    instrument: "braam",
+                    notes: [
+                      {
+                        at: {
+                          seconds: 0.2,
+                        },
+                        pitch: ["C2", "G2"],
+                      },
+                    ],
+                  },
+                  {
+                    gain: -3,
+                    instrument: "subDrop",
+                    notes: [
+                      {
+                        at: {
+                          seconds: 0.2,
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            volume: 0.8,
+          },
+        ],
+        text: "Every great company starts with one question nobody else is asking. Today, we ask ours.",
+      },
+      {
+        image: {
+          slide: {
+            bullets: ["The problem", "What the numbers say", "Our plan"],
+            title: "Agenda",
+          },
+          type: "textSlide",
+        },
+        soundEffects: [
+          {
+            source: {
+              kind: "jinglescript",
+              score: {
+                format: "jinglescript/1",
+                instruments: {},
+                length: {
+                  seconds: 1,
+                },
+                seed: 1,
+                tempo: 120,
+                title: "Section change: whoosh",
+                tracks: [
+                  {
+                    instrument: "whoosh",
+                    notes: [
+                      {
+                        at: 0,
+                        len: {
+                          seconds: 0.5,
+                        },
+                        variant: "fast",
+                      },
+                    ],
+                    reverb: false,
+                  },
+                ],
+              },
+            },
+            volume: 0.6,
+          },
+        ],
+        text: "Here is where we are going today: the problem, what the numbers say, and our plan.",
+      },
+      {
+        image: {
+          slide: {
+            bullets: ["Hours lost to manual work", "Errors pile up", "Deadlines slip"],
+            title: "The problem",
+          },
+          type: "textSlide",
+        },
+        soundEffects: [
+          {
+            duration: 9,
+            source: {
+              kind: "jinglescript",
+              score: {
+                format: "jinglescript/1",
+                instruments: {
+                  dread: {
+                    blocks: [
+                      {
+                        osc: "sine",
+                      },
+                      {
+                        detune: 30,
+                        level: 0.35,
+                        osc: "saw",
+                        ratio: 2,
+                      },
+                      {
+                        level: 0.3,
+                        osc: "saw",
+                        ratio: 2.12,
+                      },
+                      {
+                        env: {
+                          attack: 2,
+                          decay: 1,
+                          release: 2,
+                          sustain: 1,
+                        },
+                        level: 0.25,
+                        noise: "pink",
+                      },
+                      {
+                        cutoff: 220,
+                        filter: "lowpass",
+                        q: 2,
+                      },
+                      {
+                        depth: 0.5,
+                        lfo: "tremolo",
+                        rate: 0.35,
+                      },
+                      {
+                        env: {
+                          attack: 2,
+                          decay: 1,
+                          release: 2,
+                          sustain: 1,
+                        },
+                      },
+                    ],
+                    description: "Dread drone: a beating low cluster that breathes",
+                    kind: "sfx",
+                    length: 10,
+                    pitch: "C1",
+                  },
+                },
+                length: {
+                  seconds: 10,
+                },
+                seed: 1,
+                tempo: 120,
+                title: "Tension: dread drone with a slow heartbeat",
+                tracks: [
+                  {
+                    instrument: "dread",
+                    notes: [
+                      {
+                        at: 0,
+                        pitch: ["C1", "C#1"],
+                      },
+                    ],
+                  },
+                  {
+                    gain: -4,
+                    instrument: "heartbeat",
+                    notes: [
+                      {
+                        at: {
+                          seconds: 2,
+                        },
+                        len: {
+                          seconds: 7,
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            volume: 0.4,
+          },
+        ],
+        text: "Every month, our customers lose hours to manual work. Errors pile up, deadlines slip, and the people who should be building are stuck fixing.",
+      },
+      {
+        image: {
+          chartData: {
+            data: {
+              datasets: [
+                {
+                  backgroundColor: "rgba(54, 162, 235, 0.5)",
+                  borderColor: "rgba(54, 162, 235, 1)",
+                  borderWidth: 1,
+                  data: [120, 135, 150, 160, 175, 190],
+                  label: "Revenue ($1000s)",
+                },
+              ],
+              labels: ["January", "February", "March", "April", "May", "June"],
+            },
+            type: "bar",
+          },
+          title: "Revenue ($1000s)",
+          type: "chart",
+        },
+        soundEffects: [
+          {
+            source: {
+              kind: "jinglescript",
+              score: {
+                cues: {
+                  hit: {
+                    seconds: 3.5,
+                  },
+                },
+                format: "jinglescript/1",
+                instruments: {
+                  boom: {
+                    description: "Trailer boom: the hard impact with the sub drop under it",
+                    layers: [
+                      {
+                        base: "impact",
+                        variant: "hard",
+                      },
+                      {
+                        base: "subDrop",
+                        gain: 3,
+                      },
+                    ],
+                  },
+                  subDrop: {
+                    blocks: [
+                      {
+                        osc: "sine",
+                      },
+                      {
+                        level: 0.15,
+                        osc: "triangle",
+                        ratio: 2,
+                      },
+                      {
+                        pitchEnv: {
+                          from: 12,
+                          time: 1.2,
+                          to: 0,
+                        },
+                      },
+                      {
+                        env: {
+                          attack: 0.003,
+                          decay: 3.5,
+                        },
+                      },
+                    ],
+                    description: "Sub drop: a pure sine falling an octave into 33 Hz",
+                    kind: "sfx",
+                    length: 3.5,
+                    pitch: "C1",
+                  },
+                  subRiser: {
+                    blocks: [
+                      {
+                        osc: "sine",
+                      },
+                      {
+                        level: 0.3,
+                        osc: "saw",
+                        ratio: 2,
+                      },
+                      {
+                        env: {
+                          attack: 2,
+                          decay: 1,
+                          release: 0.05,
+                          sustain: 1,
+                        },
+                        level: 0.35,
+                        noise: "pink",
+                      },
+                      {
+                        pitchEnv: {
+                          curve: "linear",
+                          from: 0,
+                          to: 24,
+                        },
+                      },
+                      {
+                        cutoff: 900,
+                        filter: "lowpass",
+                        sweep: -3,
+                        sweepTime: 3,
+                      },
+                      {
+                        env: {
+                          attack: 2,
+                          decay: 1,
+                          release: 0.05,
+                          sustain: 1,
+                        },
+                      },
+                    ],
+                    description: "Sub riser: a low tone and rumble climbing two octaves",
+                    kind: "sfx",
+                    length: 3,
+                    pitch: "C1",
+                  },
+                },
+                length: {
+                  seconds: 7,
+                },
+                seed: 1,
+                tempo: 120,
+                title: "Reveal: sub riser into a boom",
+                tracks: [
+                  {
+                    instrument: "subRiser",
+                    notes: [
+                      {
+                        end: "hit",
+                        len: {
+                          seconds: 3,
+                        },
+                      },
+                    ],
+                  },
+                  {
+                    instrument: "boom",
+                    notes: [
+                      {
+                        at: "hit",
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            volume: 0.7,
+          },
+        ],
+        text: "And then we changed one thing. In six months, revenue grew by more than half.",
+      },
+      {
+        image: {
+          code: {
+            kind: "text",
+            text: "graph LR\n  A[Automate intake] --> B[Check every step]\n  B --> C[Ship weekly]",
+          },
+          title: "Our plan",
+          type: "mermaid",
+        },
+        soundEffects: [
+          {
+            source: {
+              kind: "jinglescript",
+              score: {
+                format: "jinglescript/1",
+                instruments: {},
+                length: {
+                  seconds: 1,
+                },
+                seed: 1,
+                tempo: 120,
+                title: "Section change: whoosh",
+                tracks: [
+                  {
+                    instrument: "whoosh",
+                    notes: [
+                      {
+                        at: 0,
+                        len: {
+                          seconds: 0.6,
+                        },
+                        variant: "soft",
+                      },
+                    ],
+                    reverb: false,
+                  },
+                ],
+              },
+            },
+            volume: 0.6,
+          },
+        ],
+        text: "So here is our plan.",
+      },
+      {
+        image: {
+          slide: {
+            bullets: ["Automate intake", "Check every step", "Ship weekly"],
+            title: "Three steps",
+          },
+          type: "textSlide",
+        },
+        text: "First, we automate intake. Second, we check every step. Third, we ship every week.",
+      },
+      {
+        image: {
+          slide: {
+            title: "Let's build it together",
+          },
+          type: "textSlide",
+        },
+        soundEffects: [
+          {
+            source: {
+              kind: "jinglescript",
+              score: {
+                format: "jinglescript/1",
+                instruments: {
+                  bell: {
+                    description: "Temple bell with the sub drop under it",
+                    layers: [
+                      {
+                        base: "gong",
+                        variant: "temple",
+                      },
+                      {
+                        base: "subDrop",
+                        gain: -4,
+                      },
+                    ],
+                  },
+                  subDrop: {
+                    blocks: [
+                      {
+                        osc: "sine",
+                      },
+                      {
+                        level: 0.15,
+                        osc: "triangle",
+                        ratio: 2,
+                      },
+                      {
+                        pitchEnv: {
+                          from: 12,
+                          time: 1.2,
+                          to: 0,
+                        },
+                      },
+                      {
+                        env: {
+                          attack: 0.003,
+                          decay: 3.5,
+                        },
+                      },
+                    ],
+                    description: "Sub drop: a pure sine falling an octave into 33 Hz",
+                    kind: "sfx",
+                    length: 3.5,
+                    pitch: "C1",
+                  },
+                },
+                length: {
+                  seconds: 8,
+                },
+                seed: 1,
+                tempo: 120,
+                title: "Closing: temple bell with a sub under it",
+                tracks: [
+                  {
+                    instrument: "bell",
+                    notes: [
+                      {
+                        at: {
+                          seconds: 0.2,
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            volume: 0.7,
+          },
+        ],
+        text: "The future does not wait. Let's build it together.",
+      },
+    ],
+    filename: "hollywood_presentation",
+    lang: "en",
+    references: [
+      {
+        title: "Title of the article we are referencing",
+        type: "article",
+        url: "https://www.somegreatwebsite.com/article/123",
+      },
+    ],
+    title: "Sample Title",
+  },
+  {
+    $mulmocast: {
+      credit: "closing",
+      version: "1.1",
+    },
+    beats: [
+      {
         htmlPrompt: {
           prompt: "[PROMPT to create appropriate HTML page for the beat.]",
         },

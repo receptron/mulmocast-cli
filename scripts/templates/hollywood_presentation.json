@@ -1,0 +1,581 @@
+{
+  "$mulmocast": {
+    "version": "1.1",
+    "credit": "closing"
+  },
+  "title": "Sample Title",
+  "references": [
+    {
+      "url": "https://www.somegreatwebsite.com/article/123",
+      "title": "Title of the article we are referencing",
+      "type": "article"
+    }
+  ],
+  "lang": "en",
+  "beats": [
+    {
+      "text": "Every great company starts with one question nobody else is asking. Today, we ask ours.",
+      "image": {
+        "type": "textSlide",
+        "slide": {
+          "title": "This is the title of the presentation",
+          "subtitle": "Tom Johnson"
+        }
+      },
+      "soundEffects": [
+        {
+          "source": {
+            "kind": "jinglescript",
+            "score": {
+              "format": "jinglescript/1",
+              "title": "Opening: braam over a sub drop",
+              "tempo": 120,
+              "length": {
+                "seconds": 6
+              },
+              "seed": 1,
+              "instruments": {
+                "braam": {
+                  "kind": "sfx",
+                  "pitch": "C2",
+                  "length": 4.5,
+                  "description": "Braam: detuned low saws swelling, with a sub under them",
+                  "blocks": [
+                    {
+                      "osc": "saw",
+                      "detune": -12,
+                      "level": 0.7
+                    },
+                    {
+                      "osc": "saw",
+                      "detune": 12,
+                      "level": 0.7
+                    },
+                    {
+                      "osc": "square",
+                      "ratio": 0.5,
+                      "level": 0.4
+                    },
+                    {
+                      "osc": "sine",
+                      "ratio": 0.5
+                    },
+                    {
+                      "filter": "lowpass",
+                      "cutoff": 350,
+                      "q": 1.5,
+                      "sweep": 2,
+                      "sweepTime": 1.5
+                    },
+                    {
+                      "env": {
+                        "attack": 0.08,
+                        "decay": 0.8,
+                        "sustain": 0.75,
+                        "release": 1.5
+                      }
+                    }
+                  ]
+                },
+                "subDrop": {
+                  "kind": "sfx",
+                  "pitch": "C1",
+                  "length": 3.5,
+                  "description": "Sub drop: a pure sine falling an octave into 33 Hz",
+                  "blocks": [
+                    {
+                      "osc": "sine"
+                    },
+                    {
+                      "osc": "triangle",
+                      "ratio": 2,
+                      "level": 0.15
+                    },
+                    {
+                      "pitchEnv": {
+                        "from": 12,
+                        "to": 0,
+                        "time": 1.2
+                      }
+                    },
+                    {
+                      "env": {
+                        "attack": 0.003,
+                        "decay": 3.5
+                      }
+                    }
+                  ]
+                }
+              },
+              "tracks": [
+                {
+                  "instrument": "braam",
+                  "notes": [
+                    {
+                      "at": {
+                        "seconds": 0.2
+                      },
+                      "pitch": ["C2", "G2"]
+                    }
+                  ]
+                },
+                {
+                  "instrument": "subDrop",
+                  "gain": -3,
+                  "notes": [
+                    {
+                      "at": {
+                        "seconds": 0.2
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "volume": 0.8
+        }
+      ]
+    },
+    {
+      "text": "Here is where we are going today: the problem, what the numbers say, and our plan.",
+      "image": {
+        "type": "textSlide",
+        "slide": {
+          "title": "Agenda",
+          "bullets": ["The problem", "What the numbers say", "Our plan"]
+        }
+      },
+      "soundEffects": [
+        {
+          "source": {
+            "kind": "jinglescript",
+            "score": {
+              "format": "jinglescript/1",
+              "title": "Section change: whoosh",
+              "tempo": 120,
+              "length": {
+                "seconds": 1
+              },
+              "seed": 1,
+              "instruments": {},
+              "tracks": [
+                {
+                  "instrument": "whoosh",
+                  "reverb": false,
+                  "notes": [
+                    {
+                      "at": 0,
+                      "variant": "fast",
+                      "len": {
+                        "seconds": 0.5
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "volume": 0.6
+        }
+      ]
+    },
+    {
+      "text": "Every month, our customers lose hours to manual work. Errors pile up, deadlines slip, and the people who should be building are stuck fixing.",
+      "image": {
+        "type": "textSlide",
+        "slide": {
+          "title": "The problem",
+          "bullets": ["Hours lost to manual work", "Errors pile up", "Deadlines slip"]
+        }
+      },
+      "soundEffects": [
+        {
+          "source": {
+            "kind": "jinglescript",
+            "score": {
+              "format": "jinglescript/1",
+              "title": "Tension: dread drone with a slow heartbeat",
+              "tempo": 120,
+              "length": {
+                "seconds": 10
+              },
+              "seed": 1,
+              "instruments": {
+                "dread": {
+                  "kind": "sfx",
+                  "pitch": "C1",
+                  "length": 10,
+                  "description": "Dread drone: a beating low cluster that breathes",
+                  "blocks": [
+                    {
+                      "osc": "sine"
+                    },
+                    {
+                      "osc": "saw",
+                      "ratio": 2,
+                      "detune": 30,
+                      "level": 0.35
+                    },
+                    {
+                      "osc": "saw",
+                      "ratio": 2.12,
+                      "level": 0.3
+                    },
+                    {
+                      "noise": "pink",
+                      "level": 0.25,
+                      "env": {
+                        "attack": 2,
+                        "decay": 1,
+                        "sustain": 1,
+                        "release": 2
+                      }
+                    },
+                    {
+                      "filter": "lowpass",
+                      "cutoff": 220,
+                      "q": 2
+                    },
+                    {
+                      "lfo": "tremolo",
+                      "rate": 0.35,
+                      "depth": 0.5
+                    },
+                    {
+                      "env": {
+                        "attack": 2,
+                        "decay": 1,
+                        "sustain": 1,
+                        "release": 2
+                      }
+                    }
+                  ]
+                }
+              },
+              "tracks": [
+                {
+                  "instrument": "dread",
+                  "notes": [
+                    {
+                      "at": 0,
+                      "pitch": ["C1", "C#1"]
+                    }
+                  ]
+                },
+                {
+                  "instrument": "heartbeat",
+                  "gain": -4,
+                  "notes": [
+                    {
+                      "at": {
+                        "seconds": 2
+                      },
+                      "len": {
+                        "seconds": 7
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "volume": 0.4,
+          "duration": 9
+        }
+      ]
+    },
+    {
+      "text": "And then we changed one thing. In six months, revenue grew by more than half.",
+      "image": {
+        "type": "chart",
+        "title": "Revenue ($1000s)",
+        "chartData": {
+          "type": "bar",
+          "data": {
+            "labels": ["January", "February", "March", "April", "May", "June"],
+            "datasets": [
+              {
+                "label": "Revenue ($1000s)",
+                "data": [120, 135, 150, 160, 175, 190],
+                "backgroundColor": "rgba(54, 162, 235, 0.5)",
+                "borderColor": "rgba(54, 162, 235, 1)",
+                "borderWidth": 1
+              }
+            ]
+          }
+        }
+      },
+      "soundEffects": [
+        {
+          "source": {
+            "kind": "jinglescript",
+            "score": {
+              "format": "jinglescript/1",
+              "title": "Reveal: sub riser into a boom",
+              "tempo": 120,
+              "length": {
+                "seconds": 7
+              },
+              "seed": 1,
+              "cues": {
+                "hit": {
+                  "seconds": 3.5
+                }
+              },
+              "instruments": {
+                "subDrop": {
+                  "kind": "sfx",
+                  "pitch": "C1",
+                  "length": 3.5,
+                  "description": "Sub drop: a pure sine falling an octave into 33 Hz",
+                  "blocks": [
+                    {
+                      "osc": "sine"
+                    },
+                    {
+                      "osc": "triangle",
+                      "ratio": 2,
+                      "level": 0.15
+                    },
+                    {
+                      "pitchEnv": {
+                        "from": 12,
+                        "to": 0,
+                        "time": 1.2
+                      }
+                    },
+                    {
+                      "env": {
+                        "attack": 0.003,
+                        "decay": 3.5
+                      }
+                    }
+                  ]
+                },
+                "subRiser": {
+                  "kind": "sfx",
+                  "pitch": "C1",
+                  "length": 3,
+                  "description": "Sub riser: a low tone and rumble climbing two octaves",
+                  "blocks": [
+                    {
+                      "osc": "sine"
+                    },
+                    {
+                      "osc": "saw",
+                      "ratio": 2,
+                      "level": 0.3
+                    },
+                    {
+                      "noise": "pink",
+                      "level": 0.35,
+                      "env": {
+                        "attack": 2,
+                        "decay": 1,
+                        "sustain": 1,
+                        "release": 0.05
+                      }
+                    },
+                    {
+                      "pitchEnv": {
+                        "from": 0,
+                        "to": 24,
+                        "curve": "linear"
+                      }
+                    },
+                    {
+                      "filter": "lowpass",
+                      "cutoff": 900,
+                      "sweep": -3,
+                      "sweepTime": 3
+                    },
+                    {
+                      "env": {
+                        "attack": 2,
+                        "decay": 1,
+                        "sustain": 1,
+                        "release": 0.05
+                      }
+                    }
+                  ]
+                },
+                "boom": {
+                  "description": "Trailer boom: the hard impact with the sub drop under it",
+                  "layers": [
+                    {
+                      "base": "impact",
+                      "variant": "hard"
+                    },
+                    {
+                      "base": "subDrop",
+                      "gain": 3
+                    }
+                  ]
+                }
+              },
+              "tracks": [
+                {
+                  "instrument": "subRiser",
+                  "notes": [
+                    {
+                      "end": "hit",
+                      "len": {
+                        "seconds": 3
+                      }
+                    }
+                  ]
+                },
+                {
+                  "instrument": "boom",
+                  "notes": [
+                    {
+                      "at": "hit"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "volume": 0.7
+        }
+      ]
+    },
+    {
+      "text": "So here is our plan.",
+      "image": {
+        "type": "mermaid",
+        "title": "Our plan",
+        "code": {
+          "kind": "text",
+          "text": "graph LR\n  A[Automate intake] --> B[Check every step]\n  B --> C[Ship weekly]"
+        }
+      },
+      "soundEffects": [
+        {
+          "source": {
+            "kind": "jinglescript",
+            "score": {
+              "format": "jinglescript/1",
+              "title": "Section change: whoosh",
+              "tempo": 120,
+              "length": {
+                "seconds": 1
+              },
+              "seed": 1,
+              "instruments": {},
+              "tracks": [
+                {
+                  "instrument": "whoosh",
+                  "reverb": false,
+                  "notes": [
+                    {
+                      "at": 0,
+                      "variant": "soft",
+                      "len": {
+                        "seconds": 0.6
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "volume": 0.6
+        }
+      ]
+    },
+    {
+      "text": "First, we automate intake. Second, we check every step. Third, we ship every week.",
+      "image": {
+        "type": "textSlide",
+        "slide": {
+          "title": "Three steps",
+          "bullets": ["Automate intake", "Check every step", "Ship weekly"]
+        }
+      }
+    },
+    {
+      "text": "The future does not wait. Let's build it together.",
+      "image": {
+        "type": "textSlide",
+        "slide": {
+          "title": "Let's build it together"
+        }
+      },
+      "soundEffects": [
+        {
+          "source": {
+            "kind": "jinglescript",
+            "score": {
+              "format": "jinglescript/1",
+              "title": "Closing: temple bell with a sub under it",
+              "tempo": 120,
+              "length": {
+                "seconds": 8
+              },
+              "seed": 1,
+              "instruments": {
+                "subDrop": {
+                  "kind": "sfx",
+                  "pitch": "C1",
+                  "length": 3.5,
+                  "description": "Sub drop: a pure sine falling an octave into 33 Hz",
+                  "blocks": [
+                    {
+                      "osc": "sine"
+                    },
+                    {
+                      "osc": "triangle",
+                      "ratio": 2,
+                      "level": 0.15
+                    },
+                    {
+                      "pitchEnv": {
+                        "from": 12,
+                        "to": 0,
+                        "time": 1.2
+                      }
+                    },
+                    {
+                      "env": {
+                        "attack": 0.003,
+                        "decay": 3.5
+                      }
+                    }
+                  ]
+                },
+                "bell": {
+                  "description": "Temple bell with the sub drop under it",
+                  "layers": [
+                    {
+                      "base": "gong",
+                      "variant": "temple"
+                    },
+                    {
+                      "base": "subDrop",
+                      "gain": -4
+                    }
+                  ]
+                }
+              },
+              "tracks": [
+                {
+                  "instrument": "bell",
+                  "notes": [
+                    {
+                      "at": {
+                        "seconds": 0.2
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "volume": 0.7
+        }
+      ]
+    }
+  ]
+}

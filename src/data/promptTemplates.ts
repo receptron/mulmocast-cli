@@ -560,6 +560,15 @@ export const promptTemplates = [
     title: "Ghost in the shell style",
   },
   {
+    description:
+      "Business presentation with the sound design of a Hollywood trailer: sub-bass booms, braams, risers and whooshes, synthesized by JingleScript.",
+    filename: "hollywood_presentation",
+    scriptName: "hollywood_presentation.json",
+    systemPrompt:
+      "Use textSlides, markdown, mermaid, or chart to show slides, and give the presentation the sound design of a Hollywood movie trailer with soundEffects whose source is a JingleScript score (kind jinglescript). Copy the scores from the JSON template below and keep their instrument definitions as they are; change only which beats get them, the cues, `len` and `startAt`. Use the braam with the sub drop on the opening beat; the sub riser into the boom on the beat that reveals the key message or number, with the cue `hit` set to the second the point is spoken; the dread drone (with the heartbeat) under beats about a problem, a risk or tension, with `duration` about the length of that beat's narration and volume 0.3-0.5; a whoosh on beats that start a new section; the temple bell with the sub on the closing beat. Give sounds to about half the beats at most and leave the beat before a big hit quiet, so the hits land. Keep volume between 0.3 and 0.8 so the narration stays clear. Mention the reference in one of beats, if it exists. Use the JSON below as a template. chartData is the data for Chart.js",
+    title: "Hollywood-style presentation",
+  },
+  {
     description: "Template for business presentation in HTML.",
     filename: "html",
     presentationStyle: {

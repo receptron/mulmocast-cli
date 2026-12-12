@@ -3899,10 +3899,10 @@ jest-worker@^27.4.5:
     merge-stream "^2.0.0"
     supports-color "^8.0.0"
 
-jinglescript@^1.5.1:
-  version "1.5.1"
-  resolved "https://registry.yarnpkg.com/jinglescript/-/jinglescript-1.5.1.tgz#92ba54179f4cd32681e85dc2afbbb9243322d4a7"
-  integrity sha512-ys6Ygdpu1ep/P17a8ML20XNX8ldaIGc4A56CIH5/P4j3zfBY1fmGemqpgS2qpBlEof74cWH2sZ4kzTnAai5S9w==
+jinglescript@^1.8.0:
+  version "1.8.0"
+  resolved "https://registry.yarnpkg.com/jinglescript/-/jinglescript-1.8.0.tgz#5b645d5c389ab426920e9c96a6c1da03e8e6db14"
+  integrity sha512-r5XB4RzL97Wp1z500wSMHP8jt1uv43BXT/QepdqADZBtDKhOenQavmSXzXzvv1uBdMm+EoM9Du5ek2VWLgWMWw==
   dependencies:
     "@modelcontextprotocol/sdk" "^1.32.2"
     zod "^4.6.5"
