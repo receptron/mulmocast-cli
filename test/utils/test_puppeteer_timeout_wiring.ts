@@ -33,10 +33,13 @@ const callText = (source: string, start: number): string => {
   return source.slice(start, close + 1);
 };
 
+const REGEXP_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g;
+const escapeRegExp = (literal: string): string => literal.replace(REGEXP_SPECIAL_CHARACTERS, "\\$&");
+
 const callSites = (needle: string) =>
   sourceFiles(SRC_DIR).flatMap((file) => {
     const source = fs.readFileSync(file, "utf8");
-    return [...source.matchAll(new RegExp(needle.replace(/[.(]/g, "\\$&"), "g"))].map((match) => ({
+    return [...source.matchAll(new RegExp(escapeRegExp(needle), "g"))].map((match) => ({
       file: path.relative(SRC_DIR, file),
       call: callText(source, match.index),
     }));
