@@ -6,7 +6,7 @@
 
 ## Change
 
-- `src/utils/translate_model.ts` (pure): `TRANSLATE_DEFAULT_MODEL` (`gpt-4o`, moved from `estimate_usage.ts`), `TRANSLATE_MODEL_KEY` (`LLM_OPENAI_MODEL`), `resolveTranslateModel(settings, env)` — settings before env, trimmed, empty means unset.
+- `src/utils/translate_model.ts` (pure): `TRANSLATE_DEFAULT_MODEL` (`gpt-4o`, moved from `estimate_usage.ts`), `TRANSLATE_MODEL_KEY` (`LLM_OPENAI_MODEL`), `resolveTranslateModel(settings, env)` — settings before env, trimmed; a blank value counts as unset at either level.
 - `settings2GraphAIConfig`: when a model is resolved, set `config.openAIAgent.model`. Only `openAIAgent`: other agents' configs never get it.
 - `estimateUsage` gains an optional `translateModel`; the CLI `--estimate` passes the resolved one, so the estimate prices the model that will run.
 - Docs: README Azure block, `docs/azure_openai_usage.md`, `docs/api.md` settings example.
@@ -15,8 +15,8 @@
 
 - Unset (the default for everyone today): `settings2GraphAIConfig` returns the same object as before and the estimate uses `gpt-4o`.
 - Only the prefixed `LLM_OPENAI_MODEL` is read, not `OPENAI_MODEL`, which other tools commonly set.
-- GraphAI merges `config` under node `params`, so the tools that pass `--llm_model` as a node param keep it. In `src/actions/`, `openAIAgent` is used only by translate.
+- GraphAI merges `config` under node `params`, so the tools that pass `--llm_model` as a node param keep it. In `src/actions/`, translate's node is the only `openAIAgent` node without a model param; `images.ts` also registers `openAIAgent`, but its nodes pass the model as a param, which wins over config.
 
 ## Tests
 
-`test/utils/test_translate_model.ts`: resolver both directions; config change on `openAIAgent` only and none when unset; the configured model reaches an `openAIAgent` node through GraphAI and the translate graph's node sets no `params`; estimator default and override; `printUsageEstimate` reads the env.
+`test/utils/test_translate_model.ts`: resolver both directions (a blank setting falls through to env); config change on `openAIAgent` only and none when unset; the configured model reaches `openAIAgent` through the real `translate_graph_data` (stub merges config and params as the agent does); estimator default and override; `printUsageEstimate` reads the env.

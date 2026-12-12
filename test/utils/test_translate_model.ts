@@ -2,21 +2,26 @@ import test from "node:test";
 import assert from "node:assert";
 import { GraphAI, GraphAILogger } from "graphai";
 import type { AgentFunctionInfo } from "graphai";
+import * as vanilla from "@graphai/vanilla";
 
 import { resolveTranslateModel, TRANSLATE_DEFAULT_MODEL, TRANSLATE_MODEL_KEY } from "../../src/utils/translate_model.js";
 import { settings2GraphAIConfig } from "../../src/utils/utils.js";
-import { translateTextGraph } from "../../src/actions/translate.js";
+import { translate_graph_data } from "../../src/actions/translate.js";
 import { estimateUsage } from "../../src/utils/estimate_usage.js";
 import { mulmoScriptSchema } from "../../src/types/schema.js";
 import { currentMulmoScriptVersion } from "../../src/types/const.js";
 import { printUsageEstimate } from "../../src/cli/helpers.js";
 import { createMockContext } from "../actions/utils.js";
 
+const vanillaAgents = vanilla.default ?? vanilla;
+
 test("resolveTranslateModel reads LLM_OPENAI_MODEL, settings before env", () => {
   assert.strictEqual(TRANSLATE_MODEL_KEY, "LLM_OPENAI_MODEL");
   assert.strictEqual(resolveTranslateModel(undefined, { LLM_OPENAI_MODEL: "gpt-4.1" }), "gpt-4.1");
   assert.strictEqual(resolveTranslateModel({ LLM_OPENAI_MODEL: "my-deployment" }, { LLM_OPENAI_MODEL: "gpt-4.1" }), "my-deployment");
   assert.strictEqual(resolveTranslateModel(undefined, { LLM_OPENAI_MODEL: "  gpt-4.1  " }), "gpt-4.1");
+  assert.strictEqual(resolveTranslateModel({ LLM_OPENAI_MODEL: "" }, { LLM_OPENAI_MODEL: "gpt-4.1" }), "gpt-4.1", "a blank setting falls through");
+  assert.strictEqual(resolveTranslateModel({ LLM_OPENAI_MODEL: "   " }, { LLM_OPENAI_MODEL: "gpt-4.1" }), "gpt-4.1");
 });
 
 test("resolveTranslateModel leaves the model unset when nothing usable is configured", () => {
@@ -46,29 +51,39 @@ test("settings2GraphAIConfig is unchanged when no translate model is configured"
   });
 });
 
-test("the configured model reaches the openAIAgent node of the translate graph", async () => {
-  const localizedText = translateTextGraph.nodes.localizedText;
-  assert.strictEqual(localizedText.agent, "openAIAgent");
-  assert.ok(!("params" in localizedText), "a node-level params.model would override the configured one");
+const capturedModels: unknown[] = [];
+// Merged as openAIAgent merges them, so a node-level params.model would win here too.
+const captureModel = async ({ config, params }: { config?: Record<string, unknown>; params: Record<string, unknown> }) => {
+  capturedModels.push({ ...config, ...params }.model);
+  return { text: "こんにちは" };
+};
+const agentInfo = (name: string, agent: AgentFunctionInfo["agent"]): AgentFunctionInfo => ({
+  name,
+  agent,
+  mock: agent,
+  samples: [],
+  description: "test stub",
+  category: [],
+  author: "test",
+  repository: "test",
+  license: "MIT",
+});
 
-  const captureModel: AgentFunctionInfo = {
-    name: "openAIAgent",
-    agent: async ({ config }) => ({ model: config?.model }),
-    mock: async ({ config }) => ({ model: config?.model }),
-    samples: [],
-    description: "captures the model the agent is given",
-    category: [],
-    author: "test",
-    repository: "test",
-    license: "MIT",
-  };
-  const graph = new GraphAI(
-    { version: 0.5, nodes: { localizedText: { agent: "openAIAgent", isResult: true } } },
-    { openAIAgent: captureModel },
-    { config: settings2GraphAIConfig(undefined, { OPENAI_API_KEY: "key", LLM_OPENAI_MODEL: "my-deployment" }) },
-  );
-  const result = await graph.run();
-  assert.deepStrictEqual(result.localizedText, { model: "my-deployment" });
+test("the configured model reaches openAIAgent through the real translate graph", async () => {
+  const context = createMockContext();
+  context.studio.script.lang = "en";
+  context.studio.script.beats = [{ text: "Hello" }];
+  const agents = { ...vanillaAgents, openAIAgent: agentInfo("openAIAgent", captureModel), fileWriteAgent: agentInfo("fileWriteAgent", async () => ({})) };
+  const graph = new GraphAI(translate_graph_data, agents, {
+    config: settings2GraphAIConfig(undefined, { OPENAI_API_KEY: "key", LLM_OPENAI_MODEL: "my-deployment" }),
+  });
+  graph.injectValue("context", context);
+  graph.injectValue("targetLangs", ["ja"]);
+  graph.injectValue("outDirPath", "unused");
+  graph.injectValue("outputMultilingualFilePath", "unused");
+  capturedModels.length = 0;
+  await graph.run();
+  assert.deepStrictEqual(capturedModels, ["my-deployment"]);
 });
 
 test("estimateUsage prices translation with the configured model, else the default", () => {
