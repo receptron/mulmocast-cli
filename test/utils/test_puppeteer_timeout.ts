@@ -3,6 +3,7 @@ import assert from "node:assert";
 import { ProtocolError, TimeoutError } from "puppeteer";
 import {
   DEFAULT_PROTOCOL_TIMEOUT_MS,
+  MAX_TIMER_DELAY_MS,
   isPuppeteerTimeoutError,
   resolveProtocolTimeoutMs,
   retryOnPuppeteerTimeout,
@@ -30,6 +31,14 @@ test("resolveProtocolTimeoutMs takes a positive integer, surrounding whitespace 
   assert.strictEqual(resolveProtocolTimeoutMs(" 30000\n"), 30_000);
   assert.strictEqual(resolveProtocolTimeoutMs("1"), 1);
   assert.strictEqual(resolveProtocolTimeoutMs("007"), 7);
+});
+
+test("resolveProtocolTimeoutMs refuses a delay Node's timers would turn into 1 ms", () => {
+  assert.strictEqual(MAX_TIMER_DELAY_MS, 2 ** 31 - 1);
+  assert.strictEqual(resolveProtocolTimeoutMs(String(MAX_TIMER_DELAY_MS)), MAX_TIMER_DELAY_MS);
+  [String(MAX_TIMER_DELAY_MS + 1), "4294967296", String(Number.MAX_SAFE_INTEGER)].forEach((raw) =>
+    assert.strictEqual(resolveProtocolTimeoutMs(raw), DEFAULT_PROTOCOL_TIMEOUT_MS, raw),
+  );
 });
 
 test("isPuppeteerTimeoutError accepts Puppeteer's two timeout shapes", () => {

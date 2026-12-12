@@ -5,13 +5,16 @@ export const PROTOCOL_TIMEOUT_ENV = "MULMO_PUPPETEER_PROTOCOL_TIMEOUT_MS";
 export const SCREENSHOT_ATTEMPTS = 3;
 export const SCREENSHOT_RETRY_DELAY_MS = 1000;
 
+// Node's timers hold a signed 32-bit delay; anything larger fires after 1 ms instead.
+export const MAX_TIMER_DELAY_MS = 2_147_483_647;
+
 const POSITIVE_INTEGER = /^\d+$/;
 
 export const resolveProtocolTimeoutMs = (raw: string | undefined): number => {
   const trimmed = raw?.trim() ?? "";
   if (!POSITIVE_INTEGER.test(trimmed)) return DEFAULT_PROTOCOL_TIMEOUT_MS;
   const value = Number(trimmed);
-  return Number.isSafeInteger(value) && value > 0 ? value : DEFAULT_PROTOCOL_TIMEOUT_MS;
+  return value > 0 && value <= MAX_TIMER_DELAY_MS ? value : DEFAULT_PROTOCOL_TIMEOUT_MS;
 };
 
 // A protocol call that outlives `protocolTimeout` rejects with a ProtocolError whose message says "timed out".

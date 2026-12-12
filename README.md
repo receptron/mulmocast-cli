@@ -503,7 +503,7 @@ The renderer may then load only files in the script's folder and mulmocast's out
 
 ### Headless-browser timeouts on a slow machine
 
-Each call the renderer makes to the headless browser (a screenshot, an evaluate) gives up after Puppeteer's `protocolTimeout`, 180 seconds by default. On a heavily loaded host, or with a slow page, raise it with `MULMO_PUPPETEER_PROTOCOL_TIMEOUT_MS` (milliseconds; any value that is not a positive integer keeps the default). A screenshot that times out is retried twice before the beat fails.
+Each call the renderer makes to the headless browser (a screenshot, an evaluate) gives up after Puppeteer's `protocolTimeout`, 180 seconds by default. On a heavily loaded host, or with a slow page, raise it with `MULMO_PUPPETEER_PROTOCOL_TIMEOUT_MS` (milliseconds; a value that is not a positive integer, or is larger than Node's timer limit of 2147483647, keeps the default). A screenshot that times out is retried twice before the beat fails.
 
 ```bash
 MULMO_PUPPETEER_PROTOCOL_TIMEOUT_MS=600000 mulmo movie script.json
