@@ -5,8 +5,8 @@ export const TRANSLATE_MODEL_KEY = "LLM_OPENAI_MODEL";
 
 // Only the prefixed name: an unprefixed OPENAI_MODEL is a common variable for other tools,
 // and reading it would silently change the model translation uses.
-const usable = (value?: string): string | undefined => value?.trim() || undefined;
+export const usableTranslateModel = (value?: string): string | undefined => value?.trim() || undefined;
 
 // A blank setting counts as unset, so it does not hide the environment's value.
 export const resolveTranslateModel = (settings?: Record<string, string>, env?: Record<string, string | undefined>): string | undefined =>
-  usable(settings?.[TRANSLATE_MODEL_KEY]) ?? usable(env?.[TRANSLATE_MODEL_KEY]);
+  usableTranslateModel(settings?.[TRANSLATE_MODEL_KEY]) ?? usableTranslateModel(env?.[TRANSLATE_MODEL_KEY]);

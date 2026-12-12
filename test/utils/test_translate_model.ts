@@ -97,6 +97,9 @@ test("estimateUsage prices translation with the configured model, else the defau
     estimateUsage(script, { targetLangs: ["ja"], processes: ["translate"], translateModel }).map((record) => record.model);
   assert.deepStrictEqual(translateModels(), [TRANSLATE_DEFAULT_MODEL]);
   assert.deepStrictEqual(translateModels("gpt-4.1"), ["gpt-4.1"]);
+  assert.deepStrictEqual(translateModels(""), [TRANSLATE_DEFAULT_MODEL], "blank is unset, as at runtime");
+  assert.deepStrictEqual(translateModels("   "), [TRANSLATE_DEFAULT_MODEL]);
+  assert.deepStrictEqual(translateModels(" gpt-4.1 "), ["gpt-4.1"]);
 });
 
 test("mulmo translate --estimate prices with LLM_OPENAI_MODEL", () => {

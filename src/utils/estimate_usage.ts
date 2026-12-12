@@ -23,7 +23,7 @@ import { MulmoBeatMethods } from "../methods/mulmo_beat.js";
 import { geminiTtsInputText } from "./gemini_tts.js";
 import { geminiOmniTotalSec, isGeminiOmniVideoModel } from "./gemini_omni_video.js";
 import { imagePrompt, htmlImageSystemPrompt, translateSystemPrompt, translatePrompts } from "./prompt.js";
-import { TRANSLATE_DEFAULT_MODEL } from "./translate_model.js";
+import { TRANSLATE_DEFAULT_MODEL, usableTranslateModel } from "./translate_model.js";
 
 const MILLION = 1_000_000;
 const LATIN_CHARS_PER_TOKEN = 4;
@@ -463,7 +463,7 @@ export const estimateUsage = (script: MulmoScript, options?: EstimateUsageOption
   const records = [
     ...estimateMediaReferences(style, style.imageParams?.images),
     ...beatRecords,
-    ...estimateTranslate(script, targetLangs, options?.translateModel ?? TRANSLATE_DEFAULT_MODEL),
+    ...estimateTranslate(script, targetLangs, usableTranslateModel(options?.translateModel) ?? TRANSLATE_DEFAULT_MODEL),
   ];
   const processes = options?.processes;
   return processes ? records.filter((record) => processes.includes(record.process)) : records;
