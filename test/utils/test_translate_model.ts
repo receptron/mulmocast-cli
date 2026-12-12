@@ -100,6 +100,10 @@ test("estimateUsage prices translation with the configured model, else the defau
   assert.deepStrictEqual(translateModels(""), [TRANSLATE_DEFAULT_MODEL], "blank is unset, as at runtime");
   assert.deepStrictEqual(translateModels("   "), [TRANSLATE_DEFAULT_MODEL]);
   assert.deepStrictEqual(translateModels(" gpt-4.1 "), ["gpt-4.1"]);
+  const costOf = (translateModel?: string) =>
+    estimateUsage(script, { targetLangs: ["ja"], processes: ["translate"], translateModel }).map((record) => record.costUSD);
+  assert.ok(costOf()[0] !== undefined, "the default model is priced");
+  assert.deepStrictEqual(costOf("my-deployment"), [undefined], "a name missing from modelPricing stays unpriced");
 });
 
 test("mulmo translate --estimate prices with LLM_OPENAI_MODEL", () => {

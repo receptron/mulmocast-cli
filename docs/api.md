@@ -464,6 +464,7 @@ Mulmocast caches generated media on disk. When a beat is re-run and the artifact
 - **Web search** (Tavily by default for `deepResearch`; Keenable when only `KEENABLE_API_KEY` is set or `MULMO_DEEP_RESEARCH_SEARCH=keenable`; not used by the regular generation flow) is per-request billed and not surfaced. Out of scope (closed via #1446).
 - **Whisper transcription** (only by `mulmo tool whisper`) is per-minute billed and not surfaced. Out of scope (closed via #1445).
 - **OpenRouter images**: `openai/gpt-image-*` reuses OpenAI's output-token table (marked `estimated`); Seedream 5.0 is priced per image at its standard resolution. Other models (`google/*`, `black-forest-labs/*`) are priced by output resolution, which OpenRouter picks from the aspect ratio, so `estimateUsage` reports `imageCount` without `costUSD`. At runtime the image agent records OpenRouter's own `usage.cost` as `costUSD`. OpenRouter TTS returns audio bytes only, so its runtime record has `inputChars` and no cost.
+- **Translation with `LLM_OPENAI_MODEL`**: the translate records carry the configured name. A name that is not an `openai` key in `modelPricing` (an Azure deployment name, for example) has no `costUSD`.
 - **Reference images** sent as image input (`imageParams.images`, `beat.images`) are not counted in `estimateUsage` for any provider; their input charge is left out of `costUSD`.
 - **Standalone CLI tools** (`mulmo tool scripting`, `mulmo tool whisper`, `mulmo tool sound_effect`) do not initialize a `MulmoStudioContext`. They are not part of the billed API surface.
 

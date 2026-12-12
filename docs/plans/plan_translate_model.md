@@ -8,7 +8,7 @@
 
 - `src/utils/translate_model.ts` (pure): `TRANSLATE_DEFAULT_MODEL` (`gpt-4o`, moved from `estimate_usage.ts`), `TRANSLATE_MODEL_KEY` (`LLM_OPENAI_MODEL`), `resolveTranslateModel(settings, env)` — settings before env, trimmed; a blank value counts as unset at either level.
 - `settings2GraphAIConfig`: when a model is resolved, set `config.openAIAgent.model`. Only `openAIAgent`: other agents' configs never get it.
-- `estimateUsage` gains an optional `translateModel`; the CLI `--estimate` passes the resolved one, so the estimate prices the model that will run.
+- `estimateUsage` gains an optional `translateModel`; the CLI `--estimate` passes the resolved one, so the translate records name the model that will run. It is priced when `modelPricing` has that `openai` model; any other name (an Azure deployment name) gets no `costUSD` and is counted as "without pricing data", like every other unpriced model.
 - Docs: README Azure block, `docs/azure_openai_usage.md`, `docs/api.md` settings example.
 
 ## Why it has no side effect
