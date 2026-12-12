@@ -40,7 +40,7 @@ const callSites = (needle: string) =>
   sourceFiles(SRC_DIR).flatMap((file) => {
     const source = fs.readFileSync(file, "utf8");
     return [...source.matchAll(new RegExp(escapeRegExp(needle), "g"))].map((match) => ({
-      file: path.relative(SRC_DIR, file),
+      file: path.relative(SRC_DIR, file).split(path.sep).join("/"),
       call: callText(source, match.index),
     }));
   });
