@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.27.1](https://github.com/receptron/mulmocast-cli/releases/tag/2.27.1) (2026-12-12)
+
+- **Dependency updates** (#1684): `jinglescript` ^1.8.0, `@inquirer/input` / `@inquirer/select` 6 (same Node floor as mulmocast), `@google/genai` ^3.9.0, `@google-cloud/text-to-speech` ^7.3.0, `jsdom` ^31.2.0, `puppeteer` ^26.1.0, remotion 4.0.549, and other minor/patch updates. `yarn audit`: 0 vulnerabilities
+
+📦 **npm**: [`mulmocast@2.27.1`](https://www.npmjs.com/package/mulmocast/v/2.27.1)
+
 ## [2.27.0](https://github.com/receptron/mulmocast-cli/releases/tag/2.27.0) (2026-12-10)
 
 - **OpenRouter in `estimateUsage`** (#1680, closes #1674): OpenRouter speakers now get a `tts` record (billed per character), and OpenRouter images and HTML slides get priced estimates. Prices come from OpenRouter's public model list: TTS, `openai/gpt-image-*`, Seedream 5.0 (per image) and the OpenRouter LLM list. FLUX and Gemini image models report `imageCount` without `costUSD`, because their price depends on the output resolution
