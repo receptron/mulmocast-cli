@@ -23,6 +23,7 @@ import { MulmoBeatMethods } from "../methods/mulmo_beat.js";
 import { geminiTtsInputText } from "./gemini_tts.js";
 import { geminiOmniTotalSec, isGeminiOmniVideoModel } from "./gemini_omni_video.js";
 import { imagePrompt, htmlImageSystemPrompt, translateSystemPrompt, translatePrompts } from "./prompt.js";
+import { TRANSLATE_DEFAULT_MODEL, usableTranslateModel } from "./translate_model.js";
 
 const MILLION = 1_000_000;
 const LATIN_CHARS_PER_TOKEN = 4;
@@ -35,8 +36,6 @@ const GEMINI_TTS_AUDIO_TOKENS_PER_SEC = 25;
 // gpt-5 completion_tokens include reasoning tokens; a simple slide measured ≈4.4k (probe 2026-07-03).
 const HTML_OUTPUT_TOKENS_GUESS = 4000;
 const TRANSLATE_OUTPUT_FACTOR = 1.2;
-// The translate action doesn't set a model, so @graphai/openai_agent's default applies.
-const TRANSLATE_DEFAULT_MODEL = "gpt-4o";
 const DEFAULT_MOVIE_DURATION_SEC = 8;
 const GPT_IMAGE_FIXED_TOKEN_MODELS = ["gpt-image-1", "gpt-image-1-mini"];
 // Fixed request framing the API adds on top of the tokenized prompt text. Both values
@@ -51,6 +50,7 @@ export type EstimateUsageOptions = {
   targetLangs?: string[];
   presentationStyle?: MulmoPresentationStyle;
   processes?: UsageEstimateProcess[];
+  translateModel?: string;
 };
 
 // What each CLI action actually consumes. translate is part of every generation scope
@@ -418,25 +418,27 @@ const buildTranslateInput = (defaultLang: string, text: string, targetLang: stri
   return translateSystemPrompt + "\n" + prompt;
 };
 
-const buildTranslateRecord = (defaultLang: string, text: string, targetLang: string, beatIndex: number): UsageEstimate => {
+const buildTranslateRecord = (defaultLang: string, text: string, targetLang: string, beatIndex: number, model: string): UsageEstimate => {
   const input = buildTranslateInput(defaultLang, text, targetLang);
   return attachCost({
     process: "translate",
     beatIndex,
     lang: targetLang,
     provider: "openai",
-    model: TRANSLATE_DEFAULT_MODEL,
+    model,
     inputTokens: exact(countOpenAITokens(input) + OPENAI_CHAT_INPUT_OVERHEAD_TOKENS),
     outputTokens: estimated(Math.ceil(countOpenAITokens(text) * TRANSLATE_OUTPUT_FACTOR)),
   });
 };
 
-const estimateTranslate = (script: MulmoScript, targetLangs: string[]): UsageEstimate[] => {
+const estimateTranslate = (script: MulmoScript, targetLangs: string[], model: string): UsageEstimate[] => {
   const defaultLang = script.lang ?? "en";
   return targetLangs
     .filter((targetLang) => targetLang !== defaultLang)
     .flatMap((targetLang) =>
-      script.beats.map((beat, beatIndex) => (beat.text ? buildTranslateRecord(defaultLang, beat.text, targetLang, beatIndex) : undefined)).filter(isDefined),
+      script.beats
+        .map((beat, beatIndex) => (beat.text ? buildTranslateRecord(defaultLang, beat.text, targetLang, beatIndex, model) : undefined))
+        .filter(isDefined),
     );
 };
 
@@ -458,7 +460,11 @@ export const estimateUsage = (script: MulmoScript, options?: EstimateUsageOption
     ...estimateBeatVisuals(style, beat, beatIndex),
     ...estimateMediaReferences(style, beat.images, beatIndex),
   ]);
-  const records = [...estimateMediaReferences(style, style.imageParams?.images), ...beatRecords, ...estimateTranslate(script, targetLangs)];
+  const records = [
+    ...estimateMediaReferences(style, style.imageParams?.images),
+    ...beatRecords,
+    ...estimateTranslate(script, targetLangs, usableTranslateModel(options?.translateModel) ?? TRANSLATE_DEFAULT_MODEL),
+  ];
   const processes = options?.processes;
   return processes ? records.filter((record) => processes.includes(record.process)) : records;
 };

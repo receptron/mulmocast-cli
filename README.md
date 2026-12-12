@@ -227,6 +227,7 @@ TTS_OPENAI_BASE_URL=https://<resource-name>.openai.azure.com/
 LLM_OPENAI_API_KEY=<your-azure-openai-api-key>
 LLM_OPENAI_BASE_URL=https://<resource-name>.openai.azure.com/
 LLM_OPENAI_API_VERSION=2025-04-01-preview  # optional
+LLM_OPENAI_MODEL=<deployment-name>  # optional: the model translation uses (default gpt-4o)
 ```
 
 MulmoScript configuration (same as OpenAI):

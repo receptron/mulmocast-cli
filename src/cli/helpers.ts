@@ -20,6 +20,7 @@ import { translate } from "../actions/translate.js";
 import { initializeContextFromFiles } from "../utils/context.js";
 import { estimateUsage, actionEstimateProcesses, type EstimateAction } from "../utils/estimate_usage.js";
 import { formatUsageEstimates } from "../utils/estimate_usage_format.js";
+import { resolveTranslateModel } from "../utils/translate_model.js";
 import type { CliArgs } from "../types/cli_types.js";
 import { strictNetworkFromEnv } from "../utils/render_network_policy.js";
 import { FileObject, InitOptions, MulmoStudioContext } from "../types/index.js";
@@ -103,6 +104,7 @@ export const printUsageEstimate = (context: MulmoStudioContext, action: Estimate
     langs: lang ? [lang] : undefined,
     targetLangs,
     processes: actionEstimateProcesses[action],
+    translateModel: resolveTranslateModel(undefined, process.env),
   });
   GraphAILogger.info(asJson ? JSON.stringify(records, null, 2) : formatUsageEstimates(records));
 };
