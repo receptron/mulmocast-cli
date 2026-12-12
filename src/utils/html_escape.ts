@@ -50,16 +50,31 @@ export const escapeCssString = (value: string): string => value.replace(/[\\'"\n
 // inside a CSS string keeps its casing as well as its value.
 export const neutralizeStyleTerminator = (css: string): string => css.replace(/<\/style/gi, (terminator) => `\\3c ${terminator.slice(1)}`);
 
-// A bare markdown link destination ends at whitespace and at an unbalanced `)`, and one that
-// starts with `<` is read as the `<…>` form instead, so a path like that breaks out of the
-// link. CommonMark's `<…>` form allows all three, and inside it
-// `<`, `>` and `\` are made literal with a backslash. Paths that need none of this are returned
-// unchanged, so ordinary output stays byte-for-byte what it was.
-const MARKDOWN_DESTINATION_BREAKERS = /[\s()]|^</;
+// CommonMark reads a bare markdown link destination up to whitespace, a control character or
+// an unbalanced `)`; one starting with `<` is read as the pointy form; and a backslash before
+// ASCII punctuation is consumed as an escape (a Windows path `dir\#x.png` loses its separator).
+// Such a path is written in the `<…>` form instead, where `\`, `<` and `>` are made literal with
+// a backslash and line endings, which that form cannot hold, are percent-encoded. Every other
+// path is returned unchanged, so ordinary output stays byte-for-byte what it was. Interior `<`
+// and `>` are allowed in a bare destination and do not trigger the rewrite.
+const MARKDOWN_DESTINATION_BREAKERS = /\s|[()]|^<|\\[!-/:-@[-`{-~]/;
 const MARKDOWN_POINTY_ESCAPES = /[\\<>]/g;
+const LINE_ENDING_ENCODINGS = new Map([
+  ["\n", "%0A"],
+  ["\r", "%0D"],
+]);
+const ASCII_DELETE = 0x7f;
+const FIRST_PRINTABLE_ASCII = 0x20;
 
-const pointyDestination = (destination: string): string => `<${destination.replace(MARKDOWN_POINTY_ESCAPES, "\\$&")}>`;
+const hasControlCharacter = (value: string): boolean =>
+  Array.from(value).some((character) => {
+    const code = character.charCodeAt(0);
+    return code < FIRST_PRINTABLE_ASCII || code === ASCII_DELETE;
+  });
+
+const pointyDestination = (destination: string): string =>
+  `<${destination.replace(MARKDOWN_POINTY_ESCAPES, "\\$&").replace(/[\n\r]/g, (lineEnding) => LINE_ENDING_ENCODINGS.get(lineEnding) ?? lineEnding)}>`;
 
 /** Make a file path safe as the destination of a markdown link or image, `![alt](here)`. */
 export const markdownLinkDestination = (destination: string): string =>
-  MARKDOWN_DESTINATION_BREAKERS.test(destination) ? pointyDestination(destination) : destination;
+  MARKDOWN_DESTINATION_BREAKERS.test(destination) || hasControlCharacter(destination) ? pointyDestination(destination) : destination;

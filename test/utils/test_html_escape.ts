@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
 import { marked } from "marked";
-import { escapeHtml } from "@mulmocast/deck";
+import { pdfImageTag } from "../../src/utils/pdf_image_tag.js";
 import { escapeCssString, escapeJsonForScript, markdownLinkDestination, neutralizeStyleTerminator } from "../../src/utils/html_escape.js";
 import { cssUnescape } from "../css_unescape.js";
 
@@ -205,6 +205,12 @@ const BREAKING_PATHS = [
   "dir\\(1).png",
   "a > b.png",
   "../My Deck (final)/0p.png",
+  "dir\\#name.png",
+  "win\\_x.png",
+  "a\nb.png",
+  "a\r\nb.png",
+  "ctl\u0001.png",
+  "del\u007f.png",
 ];
 
 test("markdownLinkDestination leaves an ordinary path exactly as it was", () => {
@@ -224,15 +230,18 @@ test("markdownLinkDestination output is read back as the original for every path
 });
 
 test("a breaking path written bare does not render as the intended image", () => {
-  ["my file.png", "images/a)1.png", "<lead.png"].forEach((path) => assert.notStrictEqual(renderedImageSrc(`![Beat 1](${path})`), path, path));
+  ["my file.png", "images/a)1.png", "<lead.png", "dir\\#name.png", "a\nb.png"].forEach((path) =>
+    assert.notStrictEqual(renderedImageSrc(`![Beat 1](${path})`), path, path),
+  );
 });
 
-test("escapeHtml leaves an image data URL unchanged and neutralizes a quote in its media type", () => {
+test("pdfImageTag writes an ordinary data URL unchanged and neutralizes a quote in its media type", () => {
   const bytes = Buffer.from(Array.from({ length: 256 }, (_, index) => index));
   ["png", "jpeg", "webp", "gif", "svg+xml"].forEach((mimeType) => {
     const dataUrl = `data:image/${mimeType};base64,${bytes.toString("base64")}`;
-    assert.strictEqual(escapeHtml(dataUrl), dataUrl, mimeType);
+    assert.strictEqual(pdfImageTag(dataUrl), `<img src="${dataUrl}" alt="">`, mimeType);
   });
-  const hostile = `data:image/png"onerror="alert(1);base64,AAAA`;
-  assert.ok(!escapeHtml(hostile).includes('"'), "a quote must not survive into the src attribute");
+  const tag = pdfImageTag(`data:image/png"onerror="alert(1);base64,AAAA`);
+  assert.ok(!tag.includes('"onerror'), "a quote must not survive into the src attribute");
+  assert.match(tag, /^<img src="[^"]*" alt="">$/);
 });

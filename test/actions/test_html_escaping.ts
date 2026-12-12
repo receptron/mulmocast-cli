@@ -65,9 +65,9 @@ test("the width option is an attribute too", async () => {
  * input, same shape — found by sweeping for the pattern rather than by a review comment.
  *
  * The other branch writes `![alt](path)`, which is markdown syntax rather than HTML and needs
- * a different escape; that is not this PR and is reported on #1535.
+ * a different escape: markdownLinkDestination, covered below through the same export.
  */
-const runMarkdown = async (imageFile: string, imageWidth: string): Promise<string> => {
+const runMarkdown = async (imageFile: string, imageWidth?: string): Promise<string> => {
   const outDirPath = fs.mkdtempSync(path.join(os.tmpdir(), "mulmo-md-escape-"));
   try {
     const context: MulmoStudioContext = createMockContext();
@@ -98,4 +98,22 @@ test("the markdown width option is an attribute too", async () => {
 test("an ordinary markdown img is emitted unchanged", async () => {
   const written = await runMarkdown("0p.png", "600");
   assert.ok(written.includes('<img src="0p.png" alt="Beat 1" width="600" />'), "ordinary output untouched");
+});
+
+test("the markdown image syntax keeps a path with a space or parenthesis inside the link", async () => {
+  const written = await runMarkdown("My Deck (final).png");
+  assert.ok(written.includes("![Beat 1](<My Deck (final).png>)"), written);
+});
+
+test("an ordinary markdown image link is emitted unchanged", async () => {
+  const written = await runMarkdown("0p.png");
+  assert.ok(written.includes("![Beat 1](0p.png)"), written);
+});
+
+// The PDF page generators are not exported (actions/index.ts re-exports this module), so the
+// wiring is pinned by reading the source: every image on a page goes through pdfImageTag.
+test("pdf.ts builds every <img> through pdfImageTag", () => {
+  const source = fs.readFileSync(path.resolve(import.meta.dirname, "../../src/actions/pdf.ts"), "utf8");
+  assert.strictEqual(source.match(/<img/g)?.length ?? 0, 0, "no hand-built <img> may remain");
+  assert.strictEqual(source.match(/pdfImageTag\(/g)?.length ?? 0, 3, "slide, talk and handout pages each use the helper");
 });
