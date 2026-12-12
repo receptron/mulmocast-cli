@@ -282,6 +282,7 @@ const settings = {
   LLM_OPENAI_API_KEY: azureKey,
   LLM_OPENAI_BASE_URL: "https://my-resource.openai.azure.com/",
   LLM_OPENAI_API_VERSION: "2025-04-01-preview",
+  LLM_OPENAI_MODEL: "my-gpt-4o-deployment", // optional: the model translation uses (default gpt-4o)
 };
 ```
 

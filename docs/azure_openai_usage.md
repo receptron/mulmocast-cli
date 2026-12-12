@@ -128,11 +128,13 @@ TTS_OPENAI_BASE_URL=https://<resource-name>.openai.azure.com/
 ```bash
 LLM_OPENAI_API_KEY=<Azure OpenAI APIキー>
 LLM_OPENAI_BASE_URL=https://<resource-name>.openai.azure.com/
+# 任意: 翻訳に使うモデル（Azure ではデプロイメント名）。未設定なら gpt-4o
+LLM_OPENAI_MODEL=<デプロイメント名>
 ```
 
 ### MulmoScript 設定
 
-LLM は主にスクリプト生成や翻訳で内部的に使用されます。MulmoScript での直接指定は通常不要です。翻訳には `gpt-4o` を使用するため、デプロイしてください。
+LLM は主にスクリプト生成や翻訳で内部的に使用されます。MulmoScript での直接指定は通常不要です。翻訳は既定で `gpt-4o` を使用します。別の名前でデプロイしている場合は `LLM_OPENAI_MODEL` にそのデプロイメント名を設定してください（`--estimate` の翻訳料金もこのモデルで計算されます）。
 
 ### CLI でのモデル指定
 

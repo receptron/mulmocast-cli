@@ -5,6 +5,7 @@
  */
 
 import type { ConfigDataDictionary, DefaultConfigData } from "graphai";
+import { resolveTranslateModel } from "./translate_model.js";
 
 import { MulmoBeat, MulmoStudioBeat, MulmoStudioMultiLingual, MulmoStudioMultiLingualData } from "../types/index.js";
 import {
@@ -102,6 +103,11 @@ export const settings2GraphAIConfig = (
   addProviderConfigs(config, provider2MovieAgent, "MOVIE");
   addProviderConfigs(config, provider2SoundEffectAgent, "SOUND_EFFECT");
   addProviderConfigs(config, provider2LipSyncAgent, "LIPSYNC");
+
+  const translateModel = resolveTranslateModel(settings, env);
+  if (translateModel && config.openAIAgent) {
+    config.openAIAgent.model = translateModel;
+  }
 
   // TODO
   // browserlessAgent
