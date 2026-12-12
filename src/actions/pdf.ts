@@ -12,6 +12,7 @@ import { interpolate } from "../utils/html_render.js";
 import { guardRenderPage } from "../utils/render_network_guard.js";
 import { strictNetworkLaunchArgs, withRenderContentSecurityPolicy, type RenderNetworkOptions } from "../utils/render_network_policy.js";
 import { safeFetch, FETCH_DOWNLOAD_TIMEOUT_MS } from "../utils/fetch.js";
+import { pdfDocumentHead, pdfImageTag } from "../utils/pdf_html.js";
 import { MulmoStudioContextMethods } from "../methods/mulmo_studio_context.js";
 
 const isCI = process.env.CI === "true";
@@ -59,7 +60,7 @@ const generateSlideHTML = (imageDataUrls: string[]): string =>
     .map(
       (imageUrl) => `
       <div class="page">
-        <img src="${imageUrl}" alt="">
+        ${pdfImageTag(imageUrl)}
       </div>`,
     )
     .join("");
@@ -70,7 +71,7 @@ const generateTalkHTML = (imageDataUrls: string[], texts: string[]): string =>
       (imageUrl, index) => `
       <div class="page">
         <div class="image-container">
-          <img src="${imageUrl}" alt="">
+          ${pdfImageTag(imageUrl)}
         </div>
         <div class="text-container">
           ${formatTextAsParagraphs(texts[index])}
@@ -92,7 +93,7 @@ const generateHandoutHTML = (imageDataUrls: string[], texts: string[]): string =
         return `
           <div class="handout-item">
             <div class="handout-image">
-              <img src="${imageDataUrls[index]}" alt="">
+              ${pdfImageTag(imageDataUrls[index])}
             </div>
             <div class="handout-text">
               ${formatTextAsParagraphs(texts[index])}
@@ -157,8 +158,7 @@ const generatePDFHTML = async (context: MulmoStudioContext, pdfMode: PDFMode, pd
 
   const template = getHTMLFile(`pdf_${pdfMode}`);
   const baseTemplateData: Record<string, string> = {
-    lang,
-    title: studio.script.title || "MulmoCast PDF",
+    ...pdfDocumentHead(lang, studio.script.title || "MulmoCast PDF"),
     page_size: pageSize,
     pages: pagesHTML,
   };

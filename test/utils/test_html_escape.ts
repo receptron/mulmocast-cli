@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert";
-import { escapeCssString, escapeJsonForScript, neutralizeStyleTerminator } from "../../src/utils/html_escape.js";
+import { marked } from "marked";
+import { pdfDocumentHead, pdfImageTag } from "../../src/utils/pdf_html.js";
+import { escapeCssString, escapeJsonForScript, markdownLinkDestination, neutralizeStyleTerminator } from "../../src/utils/html_escape.js";
 import { cssUnescape } from "../css_unescape.js";
 
 const LINE_SEPARATOR = " ";
@@ -174,4 +176,92 @@ test("the escapes this helper writes all round-trip", () => {
   ["a'b", 'a"b', "a\\b", "a\nb", "a\rb", "a\fb", "'\"\\\n"].forEach((value) => {
     assert.strictEqual(cssUnescape(escapeCssString(value)), value, JSON.stringify(value));
   });
+});
+
+// marked is the ground truth here: it reads the destination the way a markdown renderer does
+// and reports the path the image would load, percent-encoded.
+const renderedImageSrc = (markdown: string): string | undefined => {
+  const match = /<img src="([^"]*)"/.exec(marked.parseInline(markdown, { async: false }));
+  return match ? decodeURI(match[1]) : undefined;
+};
+
+const ORDINARY_PATHS = [
+  "images/beat_1.png",
+  "../out/images/0p.png",
+  "a-b_c.d.png",
+  "images/日本語.png",
+  "images\\win\\0p.png",
+  "x.png",
+  "images/<b>.png",
+  "a>b.png",
+];
+const BREAKING_PATHS = [
+  "my file.png",
+  "images/a (1).png",
+  "images/a(1.png",
+  "images/a)1.png",
+  "<lead.png",
+  "tab\tname.png",
+  "dir\\(1).png",
+  "a > b.png",
+  "../My Deck (final)/0p.png",
+  "dir\\#name.png",
+  "win\\_x.png",
+  "a\nb.png",
+  "a\r\nb.png",
+  "ctl\u0001.png",
+  "del\u007f.png",
+  "trailing\\",
+];
+
+test("markdownLinkDestination leaves an ordinary path exactly as it was", () => {
+  ORDINARY_PATHS.forEach((path) => assert.strictEqual(markdownLinkDestination(path), path, path));
+});
+
+test("markdownLinkDestination makes a breaking path load the same file", () => {
+  BREAKING_PATHS.forEach((path) => {
+    const destination = markdownLinkDestination(path);
+    assert.notStrictEqual(destination, path, `${path} must be rewritten`);
+    assert.strictEqual(renderedImageSrc(`![Beat 1](${destination})`), path, path);
+  });
+});
+
+test("markdownLinkDestination output is read back as the original for every path", () => {
+  [...ORDINARY_PATHS, ...BREAKING_PATHS].forEach((path) => assert.strictEqual(renderedImageSrc(`![Beat 1](${markdownLinkDestination(path)})`), path, path));
+});
+
+test("a breaking path written bare does not render as the intended image", () => {
+  ["my file.png", "images/a)1.png", "<lead.png", "dir\\#name.png", "a\nb.png", "trailing\\"].forEach((path) =>
+    assert.notStrictEqual(renderedImageSrc(`![Beat 1](${path})`), path, path),
+  );
+});
+
+test("pdfImageTag writes an ordinary data URL unchanged and neutralizes a quote in its media type", () => {
+  const bytes = Buffer.from(Array.from({ length: 256 }, (_, index) => index));
+  ["png", "jpeg", "webp", "gif", "svg+xml"].forEach((mimeType) => {
+    const dataUrl = `data:image/${mimeType};base64,${bytes.toString("base64")}`;
+    assert.strictEqual(pdfImageTag(dataUrl), `<img src="${dataUrl}" alt="">`, mimeType);
+  });
+  const tag = pdfImageTag(`data:image/png"onerror="alert(1);base64,AAAA`);
+  assert.ok(!tag.includes('"onerror'), "a quote must not survive into the src attribute");
+  assert.match(tag, /^<img src="[^"]*" alt="">$/);
+});
+
+test("pdfImageTag keeps an HTTP image's query in the attribute value the browser reads", () => {
+  // path.extname keeps a URL's query, so it reaches the media type; escaped, it parses back the same.
+  const dataUrl = "data:image/png?x=1&y=2;base64,AAAA";
+  const tag = pdfImageTag(dataUrl);
+  assert.strictEqual(tag, '<img src="data:image/png?x=1&amp;y=2;base64,AAAA" alt="">');
+  assert.strictEqual(tag.replace(/&amp;/g, "&"), `<img src="${dataUrl}" alt="">`);
+});
+
+test("pdfDocumentHead leaves ordinary languages and titles unchanged", () => {
+  ["en", "ja", "zh-TW", "pt-BR"].forEach((lang) => assert.strictEqual(pdfDocumentHead(lang, "My Deck").lang, lang));
+  assert.deepStrictEqual(pdfDocumentHead("en", "MulmoCast PDF"), { lang: "en", title: "MulmoCast PDF" });
+});
+
+test("pdfDocumentHead keeps a hostile language inside its attribute and a title inside <title>", () => {
+  const head = pdfDocumentHead('en" onload="alert(1)', "</title><script>alert(1)</script>");
+  assert.ok(!head.lang.includes('"'), head.lang);
+  assert.ok(!head.title.includes("<"), head.title);
 });
