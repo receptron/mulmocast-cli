@@ -3,6 +3,7 @@ import path from "path";
 import os from "os";
 import crypto from "crypto";
 import puppeteer, { type Page } from "puppeteer";
+import { escapeHtml } from "@mulmocast/deck";
 import { GraphAILogger, sleep } from "graphai";
 import { MulmoStudioContext, MulmoCanvasDimension, PDFMode, PDFSize } from "../types/index.js";
 import { MulmoPresentationStyleMethods } from "../methods/index.js";
@@ -59,7 +60,7 @@ const generateSlideHTML = (imageDataUrls: string[]): string =>
     .map(
       (imageUrl) => `
       <div class="page">
-        <img src="${imageUrl}" alt="">
+        <img src="${escapeHtml(imageUrl)}" alt="">
       </div>`,
     )
     .join("");
@@ -70,7 +71,7 @@ const generateTalkHTML = (imageDataUrls: string[], texts: string[]): string =>
       (imageUrl, index) => `
       <div class="page">
         <div class="image-container">
-          <img src="${imageUrl}" alt="">
+          <img src="${escapeHtml(imageUrl)}" alt="">
         </div>
         <div class="text-container">
           ${formatTextAsParagraphs(texts[index])}
@@ -92,7 +93,7 @@ const generateHandoutHTML = (imageDataUrls: string[], texts: string[]): string =
         return `
           <div class="handout-item">
             <div class="handout-image">
-              <img src="${imageDataUrls[index]}" alt="">
+              <img src="${escapeHtml(imageDataUrls[index])}" alt="">
             </div>
             <div class="handout-text">
               ${formatTextAsParagraphs(texts[index])}

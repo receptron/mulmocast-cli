@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert";
-import { escapeCssString, escapeJsonForScript, neutralizeStyleTerminator } from "../../src/utils/html_escape.js";
+import { marked } from "marked";
+import { escapeHtml } from "@mulmocast/deck";
+import { escapeCssString, escapeJsonForScript, markdownLinkDestination, neutralizeStyleTerminator } from "../../src/utils/html_escape.js";
 import { cssUnescape } from "../css_unescape.js";
 
 const LINE_SEPARATOR = " ";
@@ -174,4 +176,63 @@ test("the escapes this helper writes all round-trip", () => {
   ["a'b", 'a"b', "a\\b", "a\nb", "a\rb", "a\fb", "'\"\\\n"].forEach((value) => {
     assert.strictEqual(cssUnescape(escapeCssString(value)), value, JSON.stringify(value));
   });
+});
+
+// marked is the ground truth here: it reads the destination the way a markdown renderer does
+// and reports the path the image would load, percent-encoded.
+const renderedImageSrc = (markdown: string): string | undefined => {
+  const match = /<img src="([^"]*)"/.exec(marked.parseInline(markdown, { async: false }));
+  return match ? decodeURI(match[1]) : undefined;
+};
+
+const ORDINARY_PATHS = [
+  "images/beat_1.png",
+  "../out/images/0p.png",
+  "a-b_c.d.png",
+  "images/日本語.png",
+  "images\\win\\0p.png",
+  "x.png",
+  "images/<b>.png",
+  "a>b.png",
+];
+const BREAKING_PATHS = [
+  "my file.png",
+  "images/a (1).png",
+  "images/a(1.png",
+  "images/a)1.png",
+  "<lead.png",
+  "tab\tname.png",
+  "dir\\(1).png",
+  "a > b.png",
+  "../My Deck (final)/0p.png",
+];
+
+test("markdownLinkDestination leaves an ordinary path exactly as it was", () => {
+  ORDINARY_PATHS.forEach((path) => assert.strictEqual(markdownLinkDestination(path), path, path));
+});
+
+test("markdownLinkDestination makes a breaking path load the same file", () => {
+  BREAKING_PATHS.forEach((path) => {
+    const destination = markdownLinkDestination(path);
+    assert.notStrictEqual(destination, path, `${path} must be rewritten`);
+    assert.strictEqual(renderedImageSrc(`![Beat 1](${destination})`), path, path);
+  });
+});
+
+test("markdownLinkDestination output is read back as the original for every path", () => {
+  [...ORDINARY_PATHS, ...BREAKING_PATHS].forEach((path) => assert.strictEqual(renderedImageSrc(`![Beat 1](${markdownLinkDestination(path)})`), path, path));
+});
+
+test("a breaking path written bare does not render as the intended image", () => {
+  ["my file.png", "images/a)1.png", "<lead.png"].forEach((path) => assert.notStrictEqual(renderedImageSrc(`![Beat 1](${path})`), path, path));
+});
+
+test("escapeHtml leaves an image data URL unchanged and neutralizes a quote in its media type", () => {
+  const bytes = Buffer.from(Array.from({ length: 256 }, (_, index) => index));
+  ["png", "jpeg", "webp", "gif", "svg+xml"].forEach((mimeType) => {
+    const dataUrl = `data:image/${mimeType};base64,${bytes.toString("base64")}`;
+    assert.strictEqual(escapeHtml(dataUrl), dataUrl, mimeType);
+  });
+  const hostile = `data:image/png"onerror="alert(1);base64,AAAA`;
+  assert.ok(!escapeHtml(hostile).includes('"'), "a quote must not survive into the src attribute");
 });

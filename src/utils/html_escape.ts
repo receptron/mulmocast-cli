@@ -49,3 +49,17 @@ export const escapeCssString = (value: string): string => value.replace(/[\\'"\n
 // escape for `<`, and the matched text is carried through unchanged so a `</STYLE>` written
 // inside a CSS string keeps its casing as well as its value.
 export const neutralizeStyleTerminator = (css: string): string => css.replace(/<\/style/gi, (terminator) => `\\3c ${terminator.slice(1)}`);
+
+// A bare markdown link destination ends at whitespace and at an unbalanced `)`, and one that
+// starts with `<` is read as the `<…>` form instead, so a path like that breaks out of the
+// link. CommonMark's `<…>` form allows all three, and inside it
+// `<`, `>` and `\` are made literal with a backslash. Paths that need none of this are returned
+// unchanged, so ordinary output stays byte-for-byte what it was.
+const MARKDOWN_DESTINATION_BREAKERS = /[\s()]|^</;
+const MARKDOWN_POINTY_ESCAPES = /[\\<>]/g;
+
+const pointyDestination = (destination: string): string => `<${destination.replace(MARKDOWN_POINTY_ESCAPES, "\\$&")}>`;
+
+/** Make a file path safe as the destination of a markdown link or image, `![alt](here)`. */
+export const markdownLinkDestination = (destination: string): string =>
+  MARKDOWN_DESTINATION_BREAKERS.test(destination) ? pointyDestination(destination) : destination;

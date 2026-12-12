@@ -5,6 +5,7 @@ import { writingMessage } from "../utils/file.js";
 import { MulmoStudioContextMethods } from "../methods/mulmo_studio_context.js";
 import path from "path";
 import { escapeHtml } from "@mulmocast/deck";
+import { markdownLinkDestination } from "../utils/html_escape.js";
 
 const generateMarkdownContent = (context: MulmoStudioContext, imageWidth?: string): string => {
   const { studio, multiLingual, lang = "en" } = context;
@@ -35,7 +36,7 @@ const generateMarkdownContent = (context: MulmoStudioContext, imageWidth?: strin
           markdown += `<img src="${escapeHtml(imagePath)}" alt="${escapeHtml(altText)}" width="${escapeHtml(imageWidth)}" />\n\n`;
         } else {
           // Use standard markdown image syntax
-          markdown += `![Beat ${index + 1}](${imagePath})\n\n`;
+          markdown += `![Beat ${index + 1}](${markdownLinkDestination(imagePath)})\n\n`;
         }
       }
 
