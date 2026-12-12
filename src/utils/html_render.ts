@@ -9,6 +9,13 @@ import { strictNetworkLaunchArgs, withRenderContentSecurityPolicy, type RenderNe
 
 import { GraphAILogger } from "graphai";
 import { VIDEO_LOAD_TIMEOUT_MS } from "./image_plugins/html_tailwind_script.js";
+import {
+  PROTOCOL_TIMEOUT_ENV,
+  SCREENSHOT_ATTEMPTS,
+  SCREENSHOT_RETRY_DELAY_MS,
+  resolveProtocolTimeoutMs,
+  retryOnPuppeteerTimeout,
+} from "./puppeteer_timeout.js";
 
 const isCI = process.env.CI === "true";
 
@@ -141,6 +148,18 @@ const loadHtmlIntoPage = async (page: Page, html: string, timeout_ms: number, fo
 
 const RENDER_LOAD_TIMEOUT_MS = 30000;
 
+export const puppeteerProtocolTimeoutMs = (): number => resolveProtocolTimeoutMs(process.env[PROTOCOL_TIMEOUT_ENV]);
+
+type ScreenshotOptions = Parameters<Page["screenshot"]>[0];
+
+const screenshotWithRetry = (page: Page, options: ScreenshotOptions) =>
+  retryOnPuppeteerTimeout(() => page.screenshot(options), {
+    attempts: SCREENSHOT_ATTEMPTS,
+    delayMs: SCREENSHOT_RETRY_DELAY_MS,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    onRetry: (failedAttempt, error) => GraphAILogger.warn(`screenshot timed out (attempt ${failedAttempt}/${SCREENSHOT_ATTEMPTS}), retrying`, error),
+  });
+
 const renderLaunchArgs = ({ strictNetwork = false }: RenderNetworkOptions): string[] => [
   ...(isCI ? ["--no-sandbox"] : []),
   "--allow-file-access-from-files",
@@ -148,6 +167,9 @@ const renderLaunchArgs = ({ strictNetwork = false }: RenderNetworkOptions): stri
 ];
 
 // Strict mode always loads through a file: the guard's WebRTC removal never reaches a setContent document.
+const launchRenderBrowser = (network: RenderNetworkOptions) =>
+  puppeteer.launch({ args: renderLaunchArgs(network), protocolTimeout: puppeteerProtocolTimeoutMs() });
+
 const loadGuardedPage = async (page: Page, html: string, allowedFileRoots: readonly string[]): Promise<void> => {
   const pagePath = renderTempPagePath();
   await guardRenderPage(page, [pagePath, ...allowedFileRoots]);
@@ -170,7 +192,7 @@ export const renderHTMLToImage = async (
   network: RenderNetworkOptions = {},
 ) => {
   // Use Puppeteer to render HTML to an image
-  const browser = await puppeteer.launch({ args: renderLaunchArgs(network) });
+  const browser = await launchRenderBrowser(network);
   try {
     const page = await openRenderPage(browser, html, network);
 
@@ -208,7 +230,7 @@ export const renderHTMLToImage = async (
     await scaleContentToFit(page, width, height);
 
     // Capture screenshot of the page (which contains the Markdown-rendered HTML)
-    await page.screenshot({ path: outputPath as `${string}.png` | `${string}.jpeg` | `${string}.webp`, omitBackground });
+    await screenshotWithRetry(page, { path: outputPath as `${string}.png` | `${string}.jpeg` | `${string}.webp`, omitBackground });
   } finally {
     await browser.close();
   }
@@ -233,7 +255,7 @@ export const renderHTMLToFrames = async (
   fps: number,
   network: RenderNetworkOptions = {},
 ): Promise<string[]> => {
-  const browser = await puppeteer.launch({ args: renderLaunchArgs(network) });
+  const browser = await launchRenderBrowser(network);
   try {
     const page = await openRenderPage(browser, html, network);
     await page.setViewport({ width, height });
@@ -262,7 +284,7 @@ export const renderHTMLToFrames = async (
       await syncVideosToFrame(page, frame, fps);
 
       const framePath = nodePath.join(outputDir, `frame_${String(frame).padStart(5, "0")}.png`);
-      await page.screenshot({ path: framePath as `${string}.png` });
+      await screenshotWithRetry(page, { path: framePath as `${string}.png` });
       framePaths.push(framePath);
     }
 
@@ -287,7 +309,7 @@ export const renderHTMLToVideo = async (
   network: RenderNetworkOptions = {},
 ): Promise<void> => {
   const duration_ms = (totalFrames / fps) * 1000;
-  const browser = await puppeteer.launch({ args: renderLaunchArgs(network) });
+  const browser = await launchRenderBrowser(network);
   try {
     const page = await openRenderPage(browser, html, network);
     await page.setViewport({ width, height });
@@ -339,7 +361,7 @@ export const renderHTMLToFinalFrame = async (
   height: number,
   network: RenderNetworkOptions = {},
 ): Promise<void> => {
-  const browser = await puppeteer.launch({ args: renderLaunchArgs(network) });
+  const browser = await launchRenderBrowser(network);
   try {
     const page = await openRenderPage(browser, html, network);
     await page.setViewport({ width, height });
@@ -355,7 +377,7 @@ export const renderHTMLToFinalFrame = async (
       }
     });
 
-    await page.screenshot({ path: outputPath as `${string}.png` | `${string}.jpeg` | `${string}.webp` });
+    await screenshotWithRetry(page, { path: outputPath as `${string}.png` | `${string}.jpeg` | `${string}.webp` });
   } finally {
     await browser.close();
   }

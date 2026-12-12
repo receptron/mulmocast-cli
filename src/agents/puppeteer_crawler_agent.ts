@@ -2,6 +2,7 @@ import { AgentFunction, AgentFunctionInfo, GraphAILogger } from "graphai";
 import puppeteer, { type Page } from "puppeteer";
 import { Readability } from "@mozilla/readability";
 import { JSDOM } from "jsdom";
+import { puppeteerProtocolTimeoutMs } from "../utils/html_render.js";
 
 type Article = {
   url: string;
@@ -36,6 +37,7 @@ const fetchArticle = async (url: string): Promise<Article> => {
   const browser = await puppeteer.launch({
     headless: true,
     args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+    protocolTimeout: puppeteerProtocolTimeoutMs(),
   });
   const page = await browser.newPage();
 
