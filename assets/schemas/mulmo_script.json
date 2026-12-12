@@ -93,6 +93,20 @@
                   },
                   "similarity_boost": {
                     "type": "number"
+                  },
+                  "languageCode": {
+                    "description": "Google TTS: BCP-47 language code of the voice, such as ja-JP. Default en-US",
+                    "type": "string"
+                  },
+                  "ssmlGender": {
+                    "description": "Google TTS: voice gender. Default FEMALE",
+                    "type": "string",
+                    "enum": [
+                      "MALE",
+                      "FEMALE",
+                      "NEUTRAL",
+                      "SSML_VOICE_GENDER_UNSPECIFIED"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -195,6 +209,20 @@
                         },
                         "similarity_boost": {
                           "type": "number"
+                        },
+                        "languageCode": {
+                          "description": "Google TTS: BCP-47 language code of the voice, such as ja-JP. Default en-US",
+                          "type": "string"
+                        },
+                        "ssmlGender": {
+                          "description": "Google TTS: voice gender. Default FEMALE",
+                          "type": "string",
+                          "enum": [
+                            "MALE",
+                            "FEMALE",
+                            "NEUTRAL",
+                            "SSML_VOICE_GENDER_UNSPECIFIED"
+                          ]
                         }
                       },
                       "additionalProperties": false
@@ -15205,6 +15233,20 @@
               },
               "similarity_boost": {
                 "type": "number"
+              },
+              "languageCode": {
+                "description": "Google TTS: BCP-47 language code of the voice, such as ja-JP. Default en-US",
+                "type": "string"
+              },
+              "ssmlGender": {
+                "description": "Google TTS: voice gender. Default FEMALE",
+                "type": "string",
+                "enum": [
+                  "MALE",
+                  "FEMALE",
+                  "NEUTRAL",
+                  "SSML_VOICE_GENDER_UNSPECIFIED"
+                ]
               }
             },
             "additionalProperties": false
