@@ -3,6 +3,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { getJingleFilePath, getJingleScores, renderJingleScores, validateJingleScores, writeFileAtomically } from "../../src/utils/jinglescript.js";
 import { getSoundEffectPlacements } from "../../src/agents/add_bgm_agent.js";
@@ -232,4 +233,18 @@ test("renderJingleScores: a render that fails names where its score is", async (
       process.env.NEUTRINO_DIR = before;
     }
   }
+});
+
+test("validateJingleScores: every JingleScript score in the script templates is valid", () => {
+  const templatesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../scripts/templates");
+  const scriptsWithScores = fs
+    .readdirSync(templatesDir)
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => ({ file, script: JSON.parse(fs.readFileSync(path.join(templatesDir, file), "utf-8")) }))
+    .filter(({ script }) => JSON.stringify(script).includes('"jinglescript"'));
+  assert.ok(scriptsWithScores.some(({ file }) => file === "hollywood_presentation.json"));
+  scriptsWithScores.forEach(({ file, script }) => {
+    const soundEffects = script.beats.map((beat: { soundEffects?: unknown[] }) => beat.soundEffects ?? []);
+    assert.doesNotThrow(() => validateJingleScores(makeContext(soundEffects)), file);
+  });
 });

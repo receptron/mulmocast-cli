@@ -930,9 +930,10 @@ Options:
   -t, --template     Template name to use
               [string] [choices: "akira_comic", "ani", "business", "characters",
       "children_book", "coding", "comic_strips", "documentary", "drslump_comic",
-   "ghibli_comic", "ghibli_comic_strips", "ghost_comic", "html", "image_prompt",
-                  "leda", "onepiece_comic", "portrait_movie", "realistic_movie",
-                 "sensei_and_taro", "shorts", "sifi_story", "trailer", "vision"]
+ "ghibli_comic", "ghibli_comic_strips", "ghost_comic", "hollywood_presentation",
+             "html", "image_prompt", "leda", "onepiece_comic", "portrait_movie",
+        "realistic_movie", "sensei_and_taro", "shorts", "sifi_story", "trailer",
+                                                                       "vision"]
   -c, --cache        cache dir                                          [string]
   -s, --script       script filename                [string] [default: "script"]
       --llm          llm
@@ -957,9 +958,10 @@ Options:
   -t, --template         Template name to use
               [string] [choices: "akira_comic", "ani", "business", "characters",
       "children_book", "coding", "comic_strips", "documentary", "drslump_comic",
-   "ghibli_comic", "ghibli_comic_strips", "ghost_comic", "html", "image_prompt",
-                  "leda", "onepiece_comic", "portrait_movie", "realistic_movie",
-                 "sensei_and_taro", "shorts", "sifi_story", "trailer", "vision"]
+ "ghibli_comic", "ghibli_comic_strips", "ghost_comic", "hollywood_presentation",
+             "html", "image_prompt", "leda", "onepiece_comic", "portrait_movie",
+        "realistic_movie", "sensei_and_taro", "shorts", "sifi_story", "trailer",
+                                                                       "vision"]
   -s, --script           script filename            [string] [default: "script"]
       --beats_per_scene  beats per scene                   [number] [default: 3]
       --llm              llm
@@ -981,9 +983,10 @@ Options:
   -t, --template  Template name to use
               [string] [choices: "akira_comic", "ani", "business", "characters",
       "children_book", "coding", "comic_strips", "documentary", "drslump_comic",
-   "ghibli_comic", "ghibli_comic_strips", "ghost_comic", "html", "image_prompt",
-                  "leda", "onepiece_comic", "portrait_movie", "realistic_movie",
-                 "sensei_and_taro", "shorts", "sifi_story", "trailer", "vision"]
+ "ghibli_comic", "ghibli_comic_strips", "ghost_comic", "hollywood_presentation",
+             "html", "image_prompt", "leda", "onepiece_comic", "portrait_movie",
+        "realistic_movie", "sensei_and_taro", "shorts", "sifi_story", "trailer",
+                                                                       "vision"]
 ```
 
 ```
@@ -1013,9 +1016,10 @@ Options:
   -t, --template  Template name to apply
               [string] [choices: "akira_comic", "ani", "business", "characters",
       "children_book", "coding", "comic_strips", "documentary", "drslump_comic",
-   "ghibli_comic", "ghibli_comic_strips", "ghost_comic", "html", "image_prompt",
-                  "leda", "onepiece_comic", "portrait_movie", "realistic_movie",
-                 "sensei_and_taro", "shorts", "sifi_story", "trailer", "vision"]
+ "ghibli_comic", "ghibli_comic_strips", "ghost_comic", "hollywood_presentation",
+             "html", "image_prompt", "leda", "onepiece_comic", "portrait_movie",
+        "realistic_movie", "sensei_and_taro", "shorts", "sifi_story", "trailer",
+                                                                       "vision"]
   -s, --style     Style name or file path (.json)                       [string]
 
 Examples:

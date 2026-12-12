@@ -355,4 +355,6 @@ beatごとに効果音を指定できます。指定したタイミングで、�
 
 - 同じ要素に `MulmoAnimation.animate()` を複数回かけると、開始前でも後に書いたほうの値が適用され、`transform` も上書きされます。段階のある動き（落ちてから弾む、など）は `render(frame, totalFrames, fps)` で `frame / fps` から位置を計算してください。サンプルはこの書き方です。
 
+ハリウッド映画の予告編のような重低音（サブドロップ、ブラーム、ライザーからの「ドーン」、不安なうなり）を付けたプレゼンは、テンプレート `hollywood_presentation`（`mulmo tool scripting -t hollywood_presentation`）で作れます。音はすべて JingleScript の楽譜で、`scripts/templates/hollywood_presentation.json` にあります。
+
 テスト用スクリプト: `scripts/test/test_sound_effects.json`、`scripts/test/test_jinglescript_sound_effects.json`、`scripts/test/test_sound_effects_animation.json`
