@@ -20,6 +20,7 @@ import {
   movieReplicateAgent,
   mediaMockAgent,
   openRouterAgent,
+  atlaraAgent,
   soundEffectReplicateAgent,
   lipSyncReplicateAgent,
 } from "../agents/index.js";
@@ -66,6 +67,7 @@ const defaultAgents = {
   fileWriteAgent,
   openAIAgent,
   openRouterAgent,
+  atlaraAgent,
   anthropicAgent,
 };
 
