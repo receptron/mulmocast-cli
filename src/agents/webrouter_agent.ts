@@ -21,6 +21,10 @@ const WEBROUTER_ENV_ALLOWLIST = [
   "LANG",
   "LC_ALL",
   "SYSTEMROOT",
+  // Windows: uv looks up its cache and managed Python here.
+  "LOCALAPPDATA",
+  "APPDATA",
+  "USERPROFILE",
   "HTTPS_PROXY",
   "https_proxy",
   "HTTP_PROXY",

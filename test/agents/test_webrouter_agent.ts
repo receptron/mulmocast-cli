@@ -7,12 +7,13 @@ test("webRouterEnv passes no API keys to the WebRouter CLI", () => {
     PATH: "/usr/bin",
     HOME: "/home/u",
     HTTPS_PROXY: "https://proxy",
+    LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local",
     OPENAI_API_KEY: "sk-test",
     TAVILY_API_KEY: "t",
     KEENABLE_API_KEY: "k",
     NIMBLE_API_KEY: "n",
   });
-  assert.deepEqual(env, { PATH: "/usr/bin", HOME: "/home/u", HTTPS_PROXY: "https://proxy" });
+  assert.deepEqual(env, { PATH: "/usr/bin", HOME: "/home/u", HTTPS_PROXY: "https://proxy", LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local" });
 });
 
 test("webRouterArgs pins the package, skips data APIs and ends options before the query", () => {
