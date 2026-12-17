@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
-import { parseWebRouterOutput, webRouterArgs, webRouterEnv } from "../../src/agents/webrouter_agent.js";
+import { tmpdir } from "node:os";
+import { parseWebRouterOutput, webRouterArgs, webRouterEnv, webRouterExecOptions } from "../../src/agents/webrouter_agent.js";
 
 test("webRouterEnv passes no API keys to the WebRouter CLI", () => {
   const env = webRouterEnv({
@@ -44,4 +45,11 @@ test("parseWebRouterOutput maps results and keeps only http(s) links", () => {
 
 test("parseWebRouterOutput rejects output without a results list", () => {
   assert.throws(() => parseWebRouterOutput("q", JSON.stringify({ error: "x" })), /Invalid WebRouter output/);
+});
+
+test("webRouterExecOptions runs the CLI from the temp directory with the allowlisted env", () => {
+  const options = webRouterExecOptions();
+  assert.equal(options.cwd, tmpdir());
+  assert.ok(!("OPENAI_API_KEY" in options.env));
+  assert.ok(options.timeout > 0);
 });

@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { tmpdir } from "node:os";
 import { AgentFunction, AgentFunctionInfo, assert } from "graphai";
 import { z } from "zod";
 import { agentGenerationError } from "../utils/error_cause.js";
@@ -79,6 +80,9 @@ export const webRouterEnv = (source: ProcessEnv = process.env): ProcessEnv => {
   return env;
 };
 
+// Run from the system temp directory, not the project, so the child doesn't start next to a project .env.
+export const webRouterExecOptions = () => ({ cwd: tmpdir(), env: webRouterEnv(), timeout: WEBROUTER_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 });
+
 export const webRouterArgs = (query: string, maxResults: number): string[] => [
   "--python",
   ">=3.11",
@@ -115,7 +119,7 @@ const runWebRouter = (args: string[]): Promise<string> =>
   new Promise((resolve, reject) => {
     // uvx is installed per user (e.g. ~/.local/bin), so it is looked up on the user's PATH.
     // eslint-disable-next-line sonarjs/no-os-command-from-path
-    execFile(UVX_COMMAND, args, { env: webRouterEnv(), timeout: WEBROUTER_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
+    execFile(UVX_COMMAND, args, webRouterExecOptions(), (error, stdout, stderr) => {
       if (error) {
         if ((error as { code?: unknown }).code === "ENOENT") {
           reject(new Error("WebRouter needs uv (uvx on the PATH): https://docs.astral.sh/uv/"));
