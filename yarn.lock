@@ -3456,9 +3456,9 @@ hasown@^2.0.2, hasown@^2.0.4:
     function-bind "^1.1.2"
 
 hono@^4.11.4:
-  version "4.13.21"
-  resolved "https://registry.yarnpkg.com/hono/-/hono-4.13.21.tgz#e9a053398a66799974362d0f112049e7eb143406"
-  integrity sha512-h9UsguqfVk4kjUwLvQpHOmOaJpW10jz9lp8bvKUUa04wJG/fabKFBqXZ06D6LFaeKQZtUZRVeg0gfkTTEsX7Mw==
+  version "4.13.28"
+  resolved "https://registry.yarnpkg.com/hono/-/hono-4.13.28.tgz#674b855523ad28e4ca7131e1840df4ee96b6a49d"
+  integrity sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==
 
 hookified@^1.15.0, hookified@^1.15.1:
   version "1.15.1"
