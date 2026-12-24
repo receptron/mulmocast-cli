@@ -168,6 +168,12 @@ const buildKotodamaTts = ({ speaker, text, textIsFinal, beatIndex, lang }: TtsBu
   return { process: "tts", beatIndex, lang, provider: "kotodama", model: speaker.voiceId, inputChars: metric(text.length, textIsFinal) };
 };
 
+const buildAniwaffleTts = ({ speaker, text, textIsFinal, beatIndex, lang }: TtsBuilderInput): UsageEstimate => {
+  // Billed by audio duration, which is only known after generation, so the estimate has no cost.
+  const model = speaker.model ?? provider2TTSAgent.aniwaffle.defaultModel;
+  return { process: "tts", beatIndex, lang, provider: "aniwaffle", model, inputChars: metric(text.length, textIsFinal) };
+};
+
 const buildOpenRouterTts = ({ speaker, text, textIsFinal, beatIndex, lang }: TtsBuilderInput): UsageEstimate => {
   // OpenRouter bills TTS per input character for every TTS model it lists.
   const model = speaker.model ?? provider2TTSAgent.openrouter.defaultModel;
@@ -181,6 +187,7 @@ const ttsRecordBuilders: Record<string, (input: TtsBuilderInput) => UsageEstimat
   google: buildGoogleTts,
   elevenlabs: buildElevenLabsTts,
   kotodama: buildKotodamaTts,
+  aniwaffle: buildAniwaffleTts,
 };
 
 const googleTtsPricingKey = (voiceId: string): string | undefined => {

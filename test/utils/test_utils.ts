@@ -167,6 +167,13 @@ test("test settings2GraphAIConfig (openrouter isolation and overrides)", async (
   });
 });
 
+test("test settings2GraphAIConfig (aniwaffle key)", async () => {
+  assert.deepStrictEqual(settings2GraphAIConfig({}, { ANIWAFFLE_API_KEY: "aniwaffle_env" }), { ttsAniwaffleAgent: { apiKey: "aniwaffle_env" } });
+  assert.deepStrictEqual(settings2GraphAIConfig({ TTS_ANIWAFFLE_API_KEY: "tts_setting" }, { ANIWAFFLE_API_KEY: "aniwaffle_env" }), {
+    ttsAniwaffleAgent: { apiKey: "tts_setting" },
+  });
+});
+
 test("test deepClean", async () => {
   const agents = {
     openAIAgent: { apiKey: "aaa", baseURL: "" },
