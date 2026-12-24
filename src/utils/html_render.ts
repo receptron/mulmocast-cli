@@ -9,6 +9,7 @@ import { strictNetworkLaunchArgs, withRenderContentSecurityPolicy, type RenderNe
 
 import { GraphAILogger } from "graphai";
 import { VIDEO_LOAD_TIMEOUT_MS } from "./image_plugins/html_tailwind_script.js";
+import { areMermaidDiagramsDrawn } from "./mermaid_render_wait.js";
 import {
   PROTOCOL_TIMEOUT_ENV,
   SCREENSHOT_ATTEMPTS,
@@ -205,14 +206,7 @@ export const renderHTMLToImage = async (
       // Wait for mermaid library to load from CDN
       await page.waitForFunction(() => typeof (window as unknown as { mermaid: unknown }).mermaid !== "undefined", { timeout: 20000 });
       // Wait until all mermaid elements have SVG rendered
-      await page.waitForFunction(
-        () => {
-          const elements = document.querySelectorAll(".mermaid");
-          if (elements.length === 0) return true;
-          return Array.from(elements).every((el) => el.querySelector("svg") !== null);
-        },
-        { timeout: 20000 },
-      );
+      await page.waitForFunction(areMermaidDiagramsDrawn, { timeout: 20000 });
     }
 
     // Wait for Chart.js to finish rendering if this is a chart
