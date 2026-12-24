@@ -11,7 +11,7 @@
 
 ## 直し方
 
-- 待つ対象を図の入れ物だけにする（`.mermaid:not(svg)`）。
+- 待つ対象を図の入れ物だけにする（`.mermaid:not(svg, svg *)`）。図の中の要素が同じ class を持っていても数えない。
 - 判定を `src/utils/mermaid_render_wait.ts` に切り出し、CDN に頼らずに試験できるようにする。
 - 12系と13系が残す形、未描画、一部だけ描画、図なしを試験する。`renderHTMLToImage` を通した試験も1つ置く。
 

@@ -17,6 +17,7 @@ const cases: { name: string; body: string; expected: boolean }[] = [
   { name: "drawn by mermaid 12", body: DRAWN_BY_12, expected: true },
   { name: "drawn by mermaid 13", body: DRAWN_BY_13, expected: true },
   { name: "several diagrams, all drawn", body: DRAWN_BY_13 + DRAWN_BY_13, expected: true },
+  { name: "a node inside the drawing has the class", body: '<div class="mermaid"><svg><g class="node mermaid"></g></svg></div>', expected: true },
   { name: "not drawn yet", body: NOT_DRAWN, expected: false },
   { name: "empty container", body: '<div class="mermaid"></div>', expected: false },
   { name: "container that is not a div", body: '<pre class="mermaid">graph LR</pre>', expected: false },
@@ -28,7 +29,7 @@ let browser: Browser;
 before(async () => {
   browser = await puppeteer.launch({ args: process.env.CI === "true" ? ["--no-sandbox"] : [] });
 });
-after(() => browser.close());
+after(() => browser?.close());
 
 cases.forEach(({ name, body, expected }) => {
   test(`areMermaidDiagramsDrawn: ${name}`, async () => {
