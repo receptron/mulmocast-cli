@@ -33,3 +33,10 @@ test("assertDeepResearchSearchKeys rejects unknown MULMO_DEEP_RESEARCH_SEARCH va
   );
   assert.doesNotThrow(() => assertDeepResearchSearchKeys({ MULMO_DEEP_RESEARCH_SEARCH: "Keenable", KEENABLE_API_KEY: "k" }));
 });
+
+test("WebRouter is used only when MULMO_DEEP_RESEARCH_SEARCH=webrouter and needs no key", () => {
+  assert.equal(researchSearchAgentName({ MULMO_DEEP_RESEARCH_SEARCH: "webrouter", TAVILY_API_KEY: "t", KEENABLE_API_KEY: "k" }), "webRouterSearchAgent");
+  assert.equal(researchSearchAgentName({ MULMO_DEEP_RESEARCH_SEARCH: "WebRouter" }), "webRouterSearchAgent");
+  assert.equal(researchSearchAgentName({}), "tavilySearchAgent");
+  assert.doesNotThrow(() => assertDeepResearchSearchKeys({ MULMO_DEEP_RESEARCH_SEARCH: "webrouter" }));
+});

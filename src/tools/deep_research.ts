@@ -11,6 +11,7 @@ import * as agents from "@graphai/vanilla";
 
 import tavilySearchAgent from "../agents/tavily_agent.js";
 import keenableSearchAgent from "../agents/keenable_agent.js";
+import webRouterSearchAgent from "../agents/webrouter_agent.js";
 import { cliLoadingPlugin } from "../utils/plugins.js";
 import { searchQueryPrompt, reflectionPrompt, finalAnswerPrompt } from "../utils/prompt.js";
 import { createUsageCallback } from "../utils/usage_callback.js";
@@ -22,9 +23,12 @@ const vanillaAgents = agents.default ?? agents;
 
 const agentHeader = "\x1b[34m● \x1b[0m\x1b[1mAgent\x1b[0m:\x1b[0m";
 
-export type DeepResearchSearchAgentName = "keenableSearchAgent" | "tavilySearchAgent";
+export type DeepResearchSearchAgentName = "keenableSearchAgent" | "tavilySearchAgent" | "webRouterSearchAgent";
 
-/** Opt-in Keenable: only when Tavily is unset, or `MULMO_DEEP_RESEARCH_SEARCH` forces a provider. Tavily is the default. */
+/**
+ * Opt-in Keenable: only when Tavily is unset, or `MULMO_DEEP_RESEARCH_SEARCH` forces a provider. Tavily is the default.
+ * WebRouter needs no key, so it is used only when `MULMO_DEEP_RESEARCH_SEARCH=webrouter`.
+ */
 export const researchSearchAgentName = (env: Record<string, string | undefined> = process.env): DeepResearchSearchAgentName => {
   const explicit = env.MULMO_DEEP_RESEARCH_SEARCH?.toLowerCase();
   if (explicit === "keenable") {
@@ -33,28 +37,35 @@ export const researchSearchAgentName = (env: Record<string, string | undefined> 
   if (explicit === "tavily") {
     return "tavilySearchAgent";
   }
+  if (explicit === "webrouter") {
+    return "webRouterSearchAgent";
+  }
   if (env.KEENABLE_API_KEY && !env.TAVILY_API_KEY) {
     return "keenableSearchAgent";
   }
   return "tavilySearchAgent";
 };
 
-const deepResearchSearchValues = ["keenable", "tavily"];
+const deepResearchSearchValues = ["keenable", "tavily", "webrouter"];
 
 export const assertDeepResearchSearchKeys = (env: Record<string, string | undefined> = process.env) => {
   const explicit = env.MULMO_DEEP_RESEARCH_SEARCH?.toLowerCase();
   if (explicit && !deepResearchSearchValues.includes(explicit)) {
     assert(
       false,
-      `Unknown MULMO_DEEP_RESEARCH_SEARCH value "${env.MULMO_DEEP_RESEARCH_SEARCH}". Use "keenable" or "tavily", or leave it unset (Tavily is the default).`,
+      `Unknown MULMO_DEEP_RESEARCH_SEARCH value "${env.MULMO_DEEP_RESEARCH_SEARCH}". Use "keenable", "tavily" or "webrouter", or leave it unset (Tavily is the default).`,
     );
+  }
+  if (explicit === "webrouter") {
+    // Keyless: WebRouter only needs uv (uvx) on the PATH, checked when a search runs.
+    return;
   }
   const hasKeenable = !!env.KEENABLE_API_KEY;
   const hasTavily = !!env.TAVILY_API_KEY;
   if (!hasKeenable && !hasTavily) {
     assert(
       false,
-      "Deep research web search requires TAVILY_API_KEY (default) or KEENABLE_API_KEY (used when Tavily is not set, or when MULMO_DEEP_RESEARCH_SEARCH=keenable).",
+      "Deep research web search requires TAVILY_API_KEY (default) or KEENABLE_API_KEY (used when Tavily is not set, or when MULMO_DEEP_RESEARCH_SEARCH=keenable), or MULMO_DEEP_RESEARCH_SEARCH=webrouter (keyless, needs uv).",
     );
   }
   const agent = researchSearchAgentName(env);
@@ -316,7 +327,8 @@ const graphData = {
 
 export const deepResearch = async (usageCollector?: UsageCollectorAPI) => {
   assertDeepResearchSearchKeys();
-  const webSearchAgent = researchSearchAgentName() === "keenableSearchAgent" ? keenableSearchAgent : tavilySearchAgent;
+  const searchAgents = { keenableSearchAgent, tavilySearchAgent, webRouterSearchAgent };
+  const webSearchAgent = searchAgents[researchSearchAgentName()];
 
   const agentFilters = [
     {
