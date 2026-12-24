@@ -17,7 +17,7 @@ export default [
   sonarjs.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['**/utils/html_render.ts'],
+    files: ['**/utils/html_render.ts', '**/utils/mermaid_render_wait.ts'],
     languageOptions: {
       globals: {
         ...globals.browser,
