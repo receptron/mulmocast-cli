@@ -1,0 +1,44 @@
+{
+  "$mulmocast": {
+    "version": "1.1"
+  },
+  "lang": "ja",
+  "title": "Aniwaffle TTS Test",
+  "speechParams": {
+    "speakers": {
+      "Kohana": {
+        "provider": "aniwaffle",
+        "voiceId": "builtin_voice_068",
+        "displayName": { "ja": "コハナ", "en": "Kohana" }
+      },
+      "Shiho": {
+        "provider": "aniwaffle",
+        "voiceId": "builtin_voice_069",
+        "model": "waffle:0.1-preview",
+        "displayName": { "ja": "シホ", "en": "Shiho" }
+      }
+    }
+  },
+  "beats": [
+    {
+      "speaker": "Kohana",
+      "text": "おはよう！今日は動画の作り方を紹介するね。",
+      "image": {
+        "type": "textSlide",
+        "slide": {
+          "title": "おはよう！"
+        }
+      }
+    },
+    {
+      "speaker": "Shiho",
+      "text": "台本を書くだけで、声と映像がそろうんですよ。",
+      "image": {
+        "type": "textSlide",
+        "slide": {
+          "title": "台本を書くだけ"
+        }
+      }
+    }
+  ]
+}

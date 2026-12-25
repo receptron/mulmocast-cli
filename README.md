@@ -133,7 +133,25 @@ REPLICATE_API_TOKEN=your_replicate_api_key
 ```bash
 # For ElevenLabs TTS
 ELEVENLABS_API_KEY=your_elevenlabs_api_key
+
+# For Aniwaffle TTS (anime-style character voices)
+ANIWAFFLE_API_KEY=your_aniwaffle_api_key
 ```
+
+For Aniwaffle, set the provider and a [voice ID](https://aniwaffle.com/docs/voices) for each speaker. `model` is optional and defaults to `waffle:0.1-flash-preview`:
+
+```json
+{
+  "speechParams": {
+    "speakers": {
+      "Kohana": { "provider": "aniwaffle", "voiceId": "builtin_voice_068" },
+      "Shiho": { "provider": "aniwaffle", "voiceId": "builtin_voice_069", "model": "waffle:0.1-preview" }
+    }
+  }
+}
+```
+
+Aniwaffle runs one line at a time, unless `audioParams.concurrency` sets another number or only a language override uses it. Two beats with the same speaker and words are requested twice if they run in parallel. Free normally allows 3 requests at once and 500 characters per request, tags and added backslashes included.
 
 #### (Optional) to access web in mulmo tool
 
