@@ -117,6 +117,7 @@
                 "enum": [
                   "openai",
                   "openrouter",
+                  "trustedrouter",
                   "google",
                   "gemini",
                   "elevenlabs",
@@ -233,6 +234,7 @@
                       "enum": [
                         "openai",
                         "openrouter",
+                        "trustedrouter",
                         "google",
                         "gemini",
                         "elevenlabs",
@@ -317,6 +319,7 @@
           "enum": [
             "openai",
             "openrouter",
+            "trustedrouter",
             "google",
             "replicate",
             "mock"
@@ -2037,6 +2040,7 @@
             "openai",
             "anthropic",
             "openrouter",
+            "trustedrouter",
             "mock"
           ]
         }
@@ -13937,6 +13941,7 @@
                 "enum": [
                   "openai",
                   "openrouter",
+                  "trustedrouter",
                   "google",
                   "replicate",
                   "mock"

@@ -15,11 +15,13 @@ import {
   imageGenAIAgent,
   imageOpenaiAgent,
   imageOpenrouterAgent,
+  imageTrustedrouterAgent,
   imageReplicateAgent,
   movieGenAIAgent,
   movieReplicateAgent,
   mediaMockAgent,
   openRouterAgent,
+  trustedRouterAgent,
   soundEffectReplicateAgent,
   lipSyncReplicateAgent,
 } from "../agents/index.js";
@@ -43,6 +45,7 @@ const imageAgents = {
   imageGenAIAgent,
   imageOpenaiAgent,
   imageOpenrouterAgent,
+  imageTrustedrouterAgent,
   imageReplicateAgent,
 };
 const movieAgents = {
@@ -66,6 +69,7 @@ const defaultAgents = {
   fileWriteAgent,
   openAIAgent,
   openRouterAgent,
+  trustedRouterAgent,
   anthropicAgent,
 };
 

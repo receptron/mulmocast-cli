@@ -167,6 +167,20 @@ test("test settings2GraphAIConfig (openrouter isolation and overrides)", async (
   });
 });
 
+test("test settings2GraphAIConfig (trustedrouter keeps its own key and base URL)", async () => {
+  const res = settings2GraphAIConfig({}, { OPENROUTER_API_KEY: "openrouter_env", TRUSTEDROUTER_API_KEY: "trustedrouter_env" });
+  const trustedrouter = { apiKey: "trustedrouter_env", baseURL: "https://api.trustedrouter.com/v1" };
+  const openrouter = { apiKey: "openrouter_env", baseURL: "https://openrouter.ai/api/v1" };
+  assert.deepStrictEqual(res, {
+    openRouterAgent: openrouter,
+    ttsOpenrouterAgent: openrouter,
+    imageOpenrouterAgent: openrouter,
+    trustedRouterAgent: trustedrouter,
+    ttsTrustedrouterAgent: trustedrouter,
+    imageTrustedrouterAgent: trustedrouter,
+  });
+});
+
 test("test deepClean", async () => {
   const agents = {
     openAIAgent: { apiKey: "aaa", baseURL: "" },

@@ -20,6 +20,7 @@ import type { ResolvedImageReference } from "../methods/mulmo_image_prompt_media
 import {
   imageOpenaiAgent,
   imageOpenrouterAgent,
+  imageTrustedrouterAgent,
   mediaMockAgent,
   imageGenAIAgent,
   imageReplicateAgent,
@@ -134,7 +135,11 @@ export const generateReferenceImage = async (inputs: {
 
   try {
     const options = await imageGraphOption(context);
-    const graph = new GraphAI(image_graph_data, { imageGenAIAgent, imageOpenaiAgent, imageOpenrouterAgent, mediaMockAgent, imageReplicateAgent }, options);
+    const graph = new GraphAI(
+      image_graph_data,
+      { imageGenAIAgent, imageOpenaiAgent, imageOpenrouterAgent, imageTrustedrouterAgent, mediaMockAgent, imageReplicateAgent },
+      options,
+    );
     graph.registerCallback(createUsageCallback(context));
     await graph.run<{ output: MulmoStudioBeat[] }>();
     return imagePath;

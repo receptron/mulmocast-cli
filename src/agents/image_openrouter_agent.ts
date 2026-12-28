@@ -17,7 +17,29 @@ import {
 import type { AgentBufferResult, OpenAIImageAgentParams, OpenAIImageAgentInputs, OpenAIImageAgentConfig } from "../types/agent.js";
 import type { AgentUsage } from "../types/usage.js";
 
-const OPENROUTER_ASPECT_RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
+export type RouterImageAgentFunction = AgentFunction<OpenAIImageAgentParams, AgentBufferResult, OpenAIImageAgentInputs, OpenAIImageAgentConfig>;
+
+// What differs between the routers that serve OpenRouter's image API.
+export type RouterImageSpec = {
+  provider: "openrouter" | "trustedrouter";
+  label: string;
+  agentName: string;
+  keyName: string;
+  baseURL: string;
+  aspectRatios: string[];
+  extraBody?: Record<string, string>;
+  extraHeaders?: Record<string, string>;
+};
+
+const openRouterImageSpec: RouterImageSpec = {
+  provider: "openrouter",
+  label: "OpenRouter",
+  agentName: "imageOpenrouterAgent",
+  keyName: "OPENROUTER_API_KEY",
+  baseURL: OPENROUTER_BASE_URL,
+  aspectRatios: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"],
+  extraBody: { response_format: "b64_json" },
+};
 
 const openRouterErrorSchema = z.object({
   error: z.object({ message: z.string().optional() }).optional(),
@@ -43,7 +65,7 @@ const openRouterImageResponseSchema = z.object({
 
 type OpenRouterImageResponse = z.infer<typeof openRouterImageResponseSchema>;
 
-const detectMimeFromBytes = (buffer: Uint8Array): string => {
+const detectMimeFromBytes = (buffer: Uint8Array, agentName: string): string => {
   if (
     buffer.length >= 8 &&
     buffer[0] === 0x89 &&
@@ -70,13 +92,13 @@ const detectMimeFromBytes = (buffer: Uint8Array): string => {
     return "image/gif";
   }
   throw new Error("Unsupported or unrecognized reference image format", {
-    cause: agentGenerationError("imageOpenrouterAgent", imageAction, imageFileTarget),
+    cause: agentGenerationError(agentName, imageAction, imageFileTarget),
   });
 };
 
-const imageDataUrlFromPath = async (filePath: string): Promise<string> => {
+const imageDataUrlFromPath = async (filePath: string, agentName: string): Promise<string> => {
   const buffer = await fs.promises.readFile(filePath);
-  const mime = detectMimeFromBytes(buffer);
+  const mime = detectMimeFromBytes(buffer, agentName);
   return `data:${mime};base64,${buffer.toString("base64")}`;
 };
 
@@ -89,26 +111,28 @@ const stripTrailingSlashes = (value: string): string => {
 };
 
 const buildOpenRouterImageRequest = async ({
+  spec,
   model,
   prompt,
   canvasSize,
   quality,
   referenceImages,
 }: {
+  spec: RouterImageSpec;
   model: string;
   prompt: string;
   canvasSize: { width: number; height: number };
   quality?: string;
   referenceImages?: string[] | null;
 }) => {
-  const limit = getMaxImageReferenceImages("openrouter", model) ?? 10;
+  const limit = getMaxImageReferenceImages(spec.provider, model) ?? 10;
   const selectedReferences = referenceImages?.slice(0, limit);
   const inputReferences =
     selectedReferences && selectedReferences.length > 0
       ? await Promise.all(
           selectedReferences.map(async (filePath) => ({
             type: "image_url",
-            image_url: { url: await imageDataUrlFromPath(filePath) },
+            image_url: { url: await imageDataUrlFromPath(filePath, spec.agentName) },
           })),
         )
       : undefined;
@@ -116,8 +140,8 @@ const buildOpenRouterImageRequest = async ({
   return {
     model,
     prompt,
-    aspect_ratio: getAspectRatio(canvasSize, OPENROUTER_ASPECT_RATIOS),
-    response_format: "b64_json",
+    aspect_ratio: getAspectRatio(canvasSize, spec.aspectRatios),
+    ...spec.extraBody,
     ...(quality && { quality }),
     ...(inputReferences && { input_references: inputReferences }),
   };
@@ -137,24 +161,24 @@ const extractOpenRouterErrorDetail = async (response: SafeFetchResponse): Promis
   }
 };
 
-const throwHttpStatusError = (status: number, detail: string): never => {
+const throwHttpStatusError = ({ label, agentName }: RouterImageSpec, status: number, detail: string): never => {
   if (status === 401) {
-    throw new Error("Failed to generate image: 401 Incorrect API key provided with OpenRouter", {
-      cause: agentIncorrectAPIKeyError("imageOpenrouterAgent", imageAction, imageFileTarget),
+    throw new Error(`Failed to generate image: 401 Incorrect API key provided with ${label}`, {
+      cause: agentIncorrectAPIKeyError(agentName, imageAction, imageFileTarget),
     });
   }
   if (status === 429) {
-    throw new Error("You exceeded your current OpenRouter quota", {
-      cause: agentAPIRateLimitError("imageOpenrouterAgent", imageAction, imageFileTarget),
+    throw new Error(`You exceeded your current ${label} quota`, {
+      cause: agentAPIRateLimitError(agentName, imageAction, imageFileTarget),
     });
   }
   const suffix = detail ? `: ${detail}` : "";
-  throw new Error(`Failed to generate image with OpenRouter (HTTP ${status})${suffix}`, {
-    cause: agentGenerationError("imageOpenrouterAgent", imageAction, imageFileTarget),
+  throw new Error(`Failed to generate image with ${label} (HTTP ${status})${suffix}`, {
+    cause: agentGenerationError(agentName, imageAction, imageFileTarget),
   });
 };
 
-const resolveImageBuffer = async (entry: { b64_json?: string; url?: string }, rawResponse: unknown): Promise<Buffer> => {
+const resolveImageBuffer = async ({ label, agentName }: RouterImageSpec, entry: { b64_json?: string; url?: string }, rawResponse: unknown): Promise<Buffer> => {
   if (entry.b64_json) {
     return Buffer.from(entry.b64_json, "base64");
   }
@@ -162,20 +186,20 @@ const resolveImageBuffer = async (entry: { b64_json?: string; url?: string }, ra
     const download = await safeFetch(entry.url, {}, FETCH_DOWNLOAD_TIMEOUT_MS);
     if (!download.ok) {
       throw new Error(`Failed to fetch ${entry.url}: ${download.status} ${download.statusText}`, {
-        cause: agentGenerationError("imageOpenrouterAgent", imageAction, imageFileTarget),
+        cause: agentGenerationError(agentName, imageAction, imageFileTarget),
       });
     }
     return Buffer.from(await download.arrayBuffer());
   }
-  throw new Error(`OpenRouter image response missing b64_json and url: ${JSON.stringify(rawResponse)}`, {
-    cause: agentInvalidResponseError("imageOpenrouterAgent", imageAction, imageFileTarget),
+  throw new Error(`${label} image response missing b64_json and url: ${JSON.stringify(rawResponse)}`, {
+    cause: agentInvalidResponseError(agentName, imageAction, imageFileTarget),
   });
 };
 
-const extractImageUsage = (payload: OpenRouterImageResponse, model: string): AgentUsage | undefined => {
+const extractImageUsage = (provider: RouterImageSpec["provider"], payload: OpenRouterImageResponse, model: string): AgentUsage | undefined => {
   if (!payload.usage) return undefined;
   return {
-    provider: "openrouter",
+    provider,
     model,
     inputTokens: payload.usage.prompt_tokens,
     outputTokens: payload.usage.completion_tokens,
@@ -193,26 +217,25 @@ const formatErrorDetail = (error: unknown): string => {
   return causeCode ? `${error.message} (${causeCode})` : error.message;
 };
 
-// https://openrouter.ai/docs/guides/overview/multimodal/image-generation
-export const imageOpenrouterAgent: AgentFunction<OpenAIImageAgentParams, AgentBufferResult, OpenAIImageAgentInputs, OpenAIImageAgentConfig> = async ({
-  namedInputs,
-  params,
-  config,
-}) => {
+export const runRouterImageAgent = async (
+  spec: RouterImageSpec,
+  { namedInputs, params, config }: Pick<Parameters<RouterImageAgentFunction>[0], "namedInputs" | "params" | "config">,
+): Promise<AgentBufferResult> => {
+  const { label, agentName, keyName } = spec;
   const { prompt, referenceImages } = namedInputs;
   const { canvasSize, quality } = params;
   const apiKey = config?.apiKey;
   if (!apiKey) {
-    throw new Error("OpenRouter API key is required (OPENROUTER_API_KEY)", {
-      cause: apiKeyMissingError("imageOpenrouterAgent", imageAction, "OPENROUTER_API_KEY"),
+    throw new Error(`${label} API key is required (${keyName})`, {
+      cause: apiKeyMissingError(agentName, imageAction, keyName),
     });
   }
 
-  const model = params.model ?? provider2ImageAgent.openrouter.defaultModel;
-  const baseURL = stripTrailingSlashes(config?.baseURL || OPENROUTER_BASE_URL);
+  const model = params.model ?? provider2ImageAgent[spec.provider].defaultModel;
+  const baseURL = stripTrailingSlashes(config?.baseURL || spec.baseURL);
 
   try {
-    const requestBody = await buildOpenRouterImageRequest({ model, prompt, canvasSize, quality, referenceImages });
+    const requestBody = await buildOpenRouterImageRequest({ spec, model, prompt, canvasSize, quality, referenceImages });
     const response = await safeFetch(
       `${baseURL}/images`,
       {
@@ -220,6 +243,7 @@ export const imageOpenrouterAgent: AgentFunction<OpenAIImageAgentParams, AgentBu
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
+          ...spec.extraHeaders,
         },
         body: JSON.stringify(requestBody),
       },
@@ -228,36 +252,39 @@ export const imageOpenrouterAgent: AgentFunction<OpenAIImageAgentParams, AgentBu
 
     if (!response.ok) {
       const detail = await extractOpenRouterErrorDetail(response);
-      throwHttpStatusError(response.status, detail);
+      throwHttpStatusError(spec, response.status, detail);
     }
 
     const parsed = openRouterImageResponseSchema.safeParse(await response.json());
     if (!parsed.success) {
-      throw new Error(`Invalid OpenRouter image response: ${parsed.error.message}`, {
-        cause: agentInvalidResponseError("imageOpenrouterAgent", imageAction, imageFileTarget),
+      throw new Error(`Invalid ${label} image response: ${parsed.error.message}`, {
+        cause: agentInvalidResponseError(agentName, imageAction, imageFileTarget),
       });
     }
 
     const entry = parsed.data.data[0];
     if (!entry) {
-      throw new Error(`OpenRouter image response data is empty: ${JSON.stringify(parsed.data)}`, {
-        cause: agentInvalidResponseError("imageOpenrouterAgent", imageAction, imageFileTarget),
+      throw new Error(`${label} image response data is empty: ${JSON.stringify(parsed.data)}`, {
+        cause: agentInvalidResponseError(agentName, imageAction, imageFileTarget),
       });
     }
 
-    const buffer = await resolveImageBuffer(entry, parsed.data);
-    return { buffer, usage: extractImageUsage(parsed.data, model) };
+    const buffer = await resolveImageBuffer(spec, entry, parsed.data);
+    return { buffer, usage: extractImageUsage(spec.provider, parsed.data, model) };
   } catch (error) {
     const detail = formatErrorDetail(error);
-    GraphAILogger.info("Failed to generate image with OpenRouter:", detail);
+    GraphAILogger.info(`Failed to generate image with ${label}:`, detail);
     if (hasCause(error) && isStructuredAgentCause(error.cause)) {
       throw error;
     }
-    throw new Error(`Failed to generate image with OpenRouter: ${detail}`, {
-      cause: agentGenerationError("imageOpenrouterAgent", imageAction, imageFileTarget),
+    throw new Error(`Failed to generate image with ${label}: ${detail}`, {
+      cause: agentGenerationError(agentName, imageAction, imageFileTarget),
     });
   }
 };
+
+// https://openrouter.ai/docs/guides/overview/multimodal/image-generation
+export const imageOpenrouterAgent: RouterImageAgentFunction = async (context) => runRouterImageAgent(openRouterImageSpec, context);
 
 const imageOpenrouterAgentInfo: AgentFunctionInfo = {
   name: "imageOpenrouterAgent",

@@ -15,66 +15,90 @@ import {
 import type { OpenAITTSAgentParams, AgentBufferResult, AgentTextInputs, AgentErrorResult, OpenAIImageAgentConfig } from "../types/agent.js";
 import type { AgentUsage } from "../types/usage.js";
 
-const buildTtsError = (error: unknown): Error => {
+export type RouterTtsAgentFunction = AgentFunction<OpenAITTSAgentParams, AgentBufferResult | AgentErrorResult, AgentTextInputs, OpenAIImageAgentConfig>;
+
+// What differs between the routers that serve OpenRouter's speech API.
+export type RouterTtsSpec = {
+  provider: "openrouter" | "trustedrouter";
+  label: string;
+  agentName: string;
+  keyName: string;
+  baseURL: string;
+  supportsInstructions: boolean;
+  extraHeaders?: Record<string, string>;
+};
+
+const openRouterTtsSpec: RouterTtsSpec = {
+  provider: "openrouter",
+  label: "OpenRouter",
+  agentName: "ttsOpenrouterAgent",
+  keyName: "OPENROUTER_API_KEY",
+  baseURL: OPENROUTER_BASE_URL,
+  supportsInstructions: true,
+};
+
+const buildTtsError = ({ provider, label, agentName }: RouterTtsSpec, error: unknown): Error => {
   if (error instanceof AuthenticationError) {
-    return new Error("Failed to generate audio: 401 Incorrect API key provided with OpenRouter", {
-      cause: agentIncorrectAPIKeyError("ttsOpenrouterAgent", audioAction, audioFileTarget),
+    return new Error(`Failed to generate audio: 401 Incorrect API key provided with ${label}`, {
+      cause: agentIncorrectAPIKeyError(agentName, audioAction, audioFileTarget),
     });
   }
   if (error instanceof RateLimitError) {
-    return new Error("You exceeded your current OpenRouter quota", {
-      cause: agentAPIRateLimitError("ttsOpenrouterAgent", audioAction, audioFileTarget),
+    return new Error(`You exceeded your current ${label} quota`, {
+      cause: agentAPIRateLimitError(agentName, audioAction, audioFileTarget),
     });
   }
   if (error && typeof error === "object" && "error" in error) {
-    GraphAILogger.info("tts_openrouter_agent: ");
+    GraphAILogger.info(`tts_${provider}_agent: `);
     GraphAILogger.info(error.error);
-    return new Error("TTS OpenRouter Error: " + JSON.stringify(error.error, null, 2), {
-      cause: agentGenerationError("ttsOpenrouterAgent", audioAction, audioFileTarget),
+    return new Error(`TTS ${label} Error: ` + JSON.stringify(error.error, null, 2), {
+      cause: agentGenerationError(agentName, audioAction, audioFileTarget),
     });
   }
   const detail = error instanceof Error ? error.message : String(error);
-  GraphAILogger.info("tts_openrouter_agent: ");
+  GraphAILogger.info(`tts_${provider}_agent: `);
   GraphAILogger.info(detail);
-  return new Error(`TTS OpenRouter Error: ${detail}`, {
-    cause: agentGenerationError("ttsOpenrouterAgent", audioAction, audioFileTarget),
+  return new Error(`TTS ${label} Error: ${detail}`, {
+    cause: agentGenerationError(agentName, audioAction, audioFileTarget),
   });
 };
 
-// https://openrouter.ai/docs/guides/overview/multimodal/tts
-export const ttsOpenrouterAgent: AgentFunction<OpenAITTSAgentParams, AgentBufferResult | AgentErrorResult, AgentTextInputs, OpenAIImageAgentConfig> = async ({
-  namedInputs,
-  params,
-  config,
-}) => {
+export const runRouterTtsAgent = async (
+  spec: RouterTtsSpec,
+  { namedInputs, params, config }: Pick<Parameters<RouterTtsAgentFunction>[0], "namedInputs" | "params" | "config">,
+): Promise<AgentBufferResult | AgentErrorResult> => {
+  const { provider, label, agentName, keyName, supportsInstructions } = spec;
   const { text } = namedInputs;
   const { model, voice, suppressError, instructions, speed } = params;
   const apiKey = config?.apiKey;
   if (!apiKey) {
-    throw new Error("OpenRouter API key is required (OPENROUTER_API_KEY)", {
-      cause: apiKeyMissingError("ttsOpenrouterAgent", audioAction, "OPENROUTER_API_KEY"),
+    throw new Error(`${label} API key is required (${keyName})`, {
+      cause: apiKeyMissingError(agentName, audioAction, keyName),
     });
   }
-  const baseURL = config?.baseURL || OPENROUTER_BASE_URL;
-  const client = createOpenAIClient({ apiKey, baseURL });
+  const baseURL = config?.baseURL || spec.baseURL;
+  const client = createOpenAIClient({ apiKey, baseURL, defaultHeaders: spec.extraHeaders });
+  if (instructions && !supportsInstructions) {
+    GraphAILogger.warn(`${label} speech does not take instructions; ignoring them`);
+  }
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120_000);
 
   try {
-    // OpenRouter /audio/speech defaults to pcm; MulmoCast expects mp3 audio bytes.
+    // /audio/speech defaults to pcm; MulmoCast expects mp3 audio bytes.
     const ttsOptions: SpeechCreateParams & { response_format: "mp3" } = {
-      model: model ?? provider2TTSAgent.openrouter.defaultModel,
-      voice: voice ?? provider2TTSAgent.openrouter.defaultVoice,
+      model: model ?? provider2TTSAgent[provider].defaultModel,
+      voice: voice ?? provider2TTSAgent[provider].defaultVoice,
       input: text,
       response_format: "mp3",
-      ...(instructions && { instructions }),
+      ...(instructions && supportsInstructions && { instructions }),
       ...(speed && { speed }),
     };
-    GraphAILogger.log("ttsOpenrouterOptions", ttsOptions);
+    GraphAILogger.log(`${agentName} options`, ttsOptions);
     const response = await client.audio.speech.create(ttsOptions, { signal: controller.signal });
     const buffer = Buffer.from(await response.arrayBuffer());
     const usage: AgentUsage = {
-      provider: "openrouter",
+      provider,
       model: ttsOptions.model,
       inputChars: text.length,
     };
@@ -84,11 +108,14 @@ export const ttsOpenrouterAgent: AgentFunction<OpenAITTSAgentParams, AgentBuffer
       return { error };
     }
     GraphAILogger.error(error);
-    throw buildTtsError(error);
+    throw buildTtsError(spec, error);
   } finally {
     clearTimeout(timeoutId);
   }
 };
+
+// https://openrouter.ai/docs/guides/overview/multimodal/tts
+export const ttsOpenrouterAgent: RouterTtsAgentFunction = async (context) => runRouterTtsAgent(openRouterTtsSpec, context);
 
 const ttsOpenrouterAgentInfo: AgentFunctionInfo = {
   name: "ttsOpenrouterAgent",

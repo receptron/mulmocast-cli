@@ -353,3 +353,39 @@ describe("estimateUsage: openrouter", () => {
     assert.ok((html.costUSD ?? 0) > 0);
   });
 });
+
+describe("estimateUsage: trustedrouter", () => {
+  const trustedrouterScript = (beat: BeatInput, extra: Record<string, unknown> = {}) =>
+    makeScript([{ speaker: "Presenter", ...beat }], {
+      speechParams: { speakers: { Presenter: { provider: "trustedrouter", voiceId: "EXAVITQu4vr4xnSDxMaL", displayName: { en: "Presenter" } } } },
+      ...extra,
+    });
+
+  it("prices tts per character and the default image model per image", () => {
+    const records = estimateUsage(trustedrouterScript({ text: "Hello world", imagePrompt: "a cat" }, { imageParams: { provider: "trustedrouter" } }));
+    const [tts] = byProcess(records, "tts");
+    assert.equal(tts.provider, "trustedrouter");
+    assert.ok(Math.abs((tts.costUSD ?? 0) - (11 * 84.4) / 1_000_000) < 1e-12);
+    const [image] = byProcess(records, "image");
+    assert.equal(image.model, "google/gemini-3.1-flash-image");
+    assert.deepEqual(image.imageCount, { value: 1, precision: "exact" });
+    assert.ok(Math.abs((image.costUSD ?? 0) - 0.070896) < 1e-12);
+  });
+
+  it("prices openai/gpt-image-* by output tokens and htmlImage on the LLM default", () => {
+    const script = trustedrouterScript(
+      { text: "Hi", imagePrompt: "a cat" },
+      { imageParams: { provider: "trustedrouter", model: "openai/gpt-image-2.5-sunburst", quality: "low" } },
+    );
+    const [image] = byProcess(estimateUsage(script), "image");
+    assert.deepEqual(image.outputTokens, { value: 400, precision: "estimated" });
+    assert.ok((image.costUSD ?? 0) > 0);
+
+    const [html] = byProcess(
+      estimateUsage(trustedrouterScript({ text: "Hi", htmlPrompt: { prompt: "slide" } }, { htmlImageParams: { provider: "trustedrouter" } })),
+      "htmlImage",
+    );
+    assert.equal(html.model, "openai/gpt-5.6-sol");
+    assert.ok((html.costUSD ?? 0) > 0);
+  });
+});

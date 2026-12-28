@@ -172,6 +172,43 @@ Configure in MulmoScript (`speechParams.speakers.<name>.provider`, `imageParams`
 }
 ```
 
+#### (Optional) For TrustedRouter (LLM, images, and TTS with one key)
+
+[TrustedRouter](https://trustedrouter.com?utm_source=mulmocast) serves models from many vendors through attested, encrypted gateways.
+
+```bash
+TRUSTEDROUTER_API_KEY=your_trustedrouter_api_key
+# Optional overrides:
+# TRUSTEDROUTER_BASE_URL=https://api.trustedrouter.com/v1
+# LLM_TRUSTEDROUTER_API_KEY=...
+# IMAGE_TRUSTEDROUTER_API_KEY=...
+# TTS_TRUSTEDROUTER_API_KEY=...
+```
+
+Use it as you would `openrouter` above, with `"provider": "trustedrouter"` or `--llm trustedrouter`:
+
+```json
+{
+  "speechParams": {
+    "speakers": {
+      "Presenter": {
+        "provider": "trustedrouter",
+        "voiceId": "EXAVITQu4vr4xnSDxMaL",
+        "model": "elevenlabs/eleven-multilingual-v2"
+      }
+    }
+  },
+  "imageParams": {
+    "provider": "trustedrouter",
+    "model": "google/gemini-3.1-flash-image"
+  }
+}
+```
+
+- ElevenLabs voices go by voice id, not by name. Each model's voices are in the [public model list](https://api.trustedrouter.com/v1/models?output_modalities=speech).
+- Reference images need `google/gemini-3.1-flash-image`, the default.
+- Speech `instruction` is ignored.
+
 #### (Optional) Local usage tracking
 
 ```bash
