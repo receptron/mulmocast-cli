@@ -100,6 +100,19 @@ test("trustedRouterAgent sends chat completions to TrustedRouter by default", as
   assert.strictEqual(request.body.model, "openai/gpt-5.6-sol");
 });
 
+test("trustedRouterAgent names TrustedRouter when the key is rejected", async () => {
+  await withFetch(
+    () => json({ error: { message: "bad key" } }, 401),
+    async () => {
+      await assert.rejects(
+        () => trustedRouterAgent.agent(llmContext({ apiKey: "bad" })),
+        (err: Error & { cause?: { type?: string; agentName?: string } }) =>
+          err.cause?.type === apiKeyInvalidType && err.cause?.agentName === "trustedRouterAgent" && err.message.includes("TrustedRouter"),
+      );
+    },
+  );
+});
+
 test("imageTrustedrouterAgent sends only fields TrustedRouter accepts and returns the decoded image", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mulmo-tr-img-"));
   const refPath = path.join(tmpDir, "ref.png");
