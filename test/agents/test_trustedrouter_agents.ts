@@ -6,7 +6,7 @@ import path from "path";
 
 import { imageTrustedrouterAgent } from "../../src/agents/image_trustedrouter_agent.js";
 import { ttsTrustedrouterAgent } from "../../src/agents/tts_trustedrouter_agent.js";
-import { trustedRouterAgent } from "../../src/agents/llm_trustedrouter_agent.js";
+import { trustedRouterAgent, trustedRouterHtmlImageAgent } from "../../src/agents/llm_trustedrouter_agent.js";
 import { TRUSTEDROUTER_BASE_URL, provider2ImageAgent, provider2LLMAgent, provider2TTSAgent } from "../../src/types/provider2agent.js";
 import { mulmoScriptSchema } from "../../src/types/schema.js";
 import { currentMulmoScriptVersion } from "../../src/types/const.js";
@@ -106,8 +106,16 @@ test("trustedRouterAgent names TrustedRouter when the key is rejected", async ()
     async () => {
       await assert.rejects(
         () => trustedRouterAgent.agent(llmContext({ apiKey: "bad" })),
-        (err: Error & { cause?: { type?: string; agentName?: string } }) =>
-          err.cause?.type === apiKeyInvalidType && err.cause?.agentName === "trustedRouterAgent" && err.message.includes("TrustedRouter"),
+        (err: Error & { cause?: { type?: string; action?: string; agentName?: string } }) =>
+          err.cause?.type === apiKeyInvalidType &&
+          err.cause?.action === "scripting" &&
+          err.cause?.agentName === "trustedRouterAgent" &&
+          err.message.includes("TrustedRouter"),
+      );
+      await assert.rejects(
+        () => trustedRouterHtmlImageAgent.agent(llmContext({ apiKey: "bad" })),
+        (err: Error & { cause?: { type?: string; action?: string; target?: string } }) =>
+          err.cause?.type === apiKeyInvalidType && err.cause?.action === "images" && err.cause?.target === "imageFile" && err.message.includes("TrustedRouter"),
       );
     },
   );

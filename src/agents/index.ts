@@ -26,7 +26,7 @@ import { textInputAgent } from "@graphai/input_agents";
 
 import { openAIAgent } from "@graphai/openai_agent";
 import { openRouterAgent } from "./llm_openrouter_agent.js";
-import { trustedRouterAgent } from "./llm_trustedrouter_agent.js";
+import { trustedRouterAgent, trustedRouterHtmlImageAgent } from "./llm_trustedrouter_agent.js";
 // import * as vanilla from "@graphai/vanilla";
 import { fileWriteAgent } from "@graphai/vanilla_node_agents";
 
@@ -34,6 +34,7 @@ export {
   openAIAgent,
   openRouterAgent,
   trustedRouterAgent,
+  trustedRouterHtmlImageAgent,
   fileWriteAgent,
   browserlessAgent,
   textInputAgent,

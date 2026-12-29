@@ -4,29 +4,29 @@ import { AuthenticationError, RateLimitError } from "openai/index.js";
 import { TRUSTEDROUTER_BASE_URL } from "../types/provider2agent.js";
 import { apiKeyMissingError, agentIncorrectAPIKeyError, agentAPIRateLimitError, imageAction, imageFileTarget } from "../utils/error_cause.js";
 
-// The image step reports the SDK's own errors as OpenAI's, so name TrustedRouter here. Only that step reads the cause.
-const nameTrustedRouter = (error: unknown): unknown => {
+// The SDK's own errors would be reported as OpenAI's, so name TrustedRouter, and the step that called it.
+const nameTrustedRouter = (error: unknown, action: string, target: string): unknown => {
   if (error instanceof AuthenticationError) {
     return new Error("401 Incorrect API key provided with TrustedRouter", {
-      cause: agentIncorrectAPIKeyError("trustedRouterAgent", imageAction, imageFileTarget),
+      cause: agentIncorrectAPIKeyError("trustedRouterAgent", action, target),
     });
   }
   if (error instanceof RateLimitError) {
     return new Error("You exceeded your current TrustedRouter quota", {
-      cause: agentAPIRateLimitError("trustedRouterAgent", imageAction, imageFileTarget),
+      cause: agentAPIRateLimitError("trustedRouterAgent", action, target),
     });
   }
   return error;
 };
 
-export const trustedRouterAgent: typeof openAIAgent = {
+const createTrustedRouterAgent = (action: string, target: string): typeof openAIAgent => ({
   ...openAIAgent,
   name: "trustedRouterAgent",
   environmentVariables: ["TRUSTEDROUTER_API_KEY"],
   agent: async (context) => {
     if (!context.config?.apiKey) {
       throw new Error("TrustedRouter API key is required (TRUSTEDROUTER_API_KEY)", {
-        cause: apiKeyMissingError("trustedRouterAgent", "scripting", "TRUSTEDROUTER_API_KEY"),
+        cause: apiKeyMissingError("trustedRouterAgent", action, "TRUSTEDROUTER_API_KEY"),
       });
     }
     try {
@@ -35,9 +35,14 @@ export const trustedRouterAgent: typeof openAIAgent = {
         config: { ...context.config, baseURL: context.config.baseURL || TRUSTEDROUTER_BASE_URL },
       });
     } catch (error) {
-      throw nameTrustedRouter(error);
+      throw nameTrustedRouter(error, action, target);
     }
   },
-};
+});
+
+export const trustedRouterAgent = createTrustedRouterAgent("scripting", "script");
+
+// The image step writes HTML images with the same agent.
+export const trustedRouterHtmlImageAgent = createTrustedRouterAgent(imageAction, imageFileTarget);
 
 export default trustedRouterAgent;

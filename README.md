@@ -174,7 +174,7 @@ Configure in MulmoScript (`speechParams.speakers.<name>.provider`, `imageParams`
 
 #### (Optional) For TrustedRouter (LLM, images, and TTS with one key)
 
-[TrustedRouter](https://trustedrouter.com?utm_source=mulmocast) serves models from many vendors through attested, encrypted gateways.
+[TrustedRouter](https://trustedrouter.com) serves models from many vendors through attested, encrypted gateways.
 
 ```bash
 TRUSTEDROUTER_API_KEY=your_trustedrouter_api_key
