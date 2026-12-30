@@ -24,12 +24,14 @@ import { textInputAgent } from "@graphai/input_agents";
 
 import { openAIAgent } from "@graphai/openai_agent";
 import { openRouterAgent } from "./llm_openrouter_agent.js";
+import { voightAgent } from "./llm_voight_agent.js";
 // import * as vanilla from "@graphai/vanilla";
 import { fileWriteAgent } from "@graphai/vanilla_node_agents";
 
 export {
   openAIAgent,
   openRouterAgent,
+  voightAgent,
   fileWriteAgent,
   browserlessAgent,
   textInputAgent,

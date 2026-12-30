@@ -172,6 +172,19 @@ Configure in MulmoScript (`speechParams.speakers.<name>.provider`, `imageParams`
 }
 ```
 
+#### (Optional) For Voight (LLM)
+
+[Voight](https://voight.xyz) is an OpenAI-compatible inference provider serving Qwen, GLM, Mistral and other models with one key ([keys](https://dashboard.voight.xyz/keys), [models](https://voight.xyz/models)).
+
+```bash
+VOIGHT_API_KEY=your_voight_api_key
+# Optional overrides:
+# VOIGHT_BASE_URL=https://gateway.voight.xyz/v1
+# LLM_VOIGHT_API_KEY=...
+```
+
+Pass `--llm voight` (and optionally `--llm_model z-ai/glm-5.4`) to scripting tools, or use it for HTML slides with `"htmlImageParams": { "provider": "voight", "model": "qwen/qwen4-35b-a3b" }`.
+
 #### (Optional) Local usage tracking
 
 ```bash
