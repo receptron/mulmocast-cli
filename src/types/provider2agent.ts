@@ -66,7 +66,11 @@ export const provider2TTSAgent = {
   },
 };
 
-export const gptImages = ["gpt-image-2.5-sunburst", "gpt-image-2.5-flare", "gpt-image-2", "gpt-image-1.5", "gpt-image-1", "gpt-image-1-mini"];
+// The models on offer. gpt-image-2 is left out because OpenAI shuts it down on 2027-02-10.
+export const gptImages = ["gpt-image-2.5-sunburst", "gpt-image-2.5-flare"];
+
+// Azure serves models that are no longer on offer, so request options go by this and not by gptImages.
+export const isGptImageModel = (model: string): boolean => model.startsWith("gpt-image-");
 
 // The 2.5 models render "auto" (their default) at "low", where gpt-image-1 rendered it at "high".
 export const isGptImage25Model = (model: string): boolean => model.startsWith("gpt-image-2.5");
@@ -84,6 +88,15 @@ export const deprecatedOpenAIImageModelHints = {
 } as const satisfies Record<string, string>;
 
 export type DeprecatedOpenAIImageModel = keyof typeof deprecatedOpenAIImageModelHints;
+
+// Shut down by OpenAI (2026-10-23, 2026-12-01), while Azure retires them on its own schedule.
+export const retiredGptImageModelHints = {
+  "gpt-image-1": supportedOpenAIImageReplacementHint,
+  "gpt-image-1-mini": supportedOpenAIImageReplacementHint,
+  "gpt-image-1.5": supportedOpenAIImageReplacementHint,
+} as const satisfies Record<string, string>;
+
+export type RetiredGptImageModel = keyof typeof retiredGptImageModelHints;
 
 const supportedGoogleImageReplacementHint = "Use 'gemini-3.1-flash-lite-image' or 'gemini-3-pro-image' instead.";
 
@@ -126,7 +139,6 @@ const replicateImageModelParams: Record<string, { maxReferenceImages?: number }>
 export const provider2ImageAgent = {
   openai: {
     agentName: "imageOpenaiAgent",
-    // gpt-image-1 shuts down on 2026-10-23; OpenAI names gpt-image-2.5-sunburst or -flare as its successor.
     // https://developers.openai.com/api/docs/deprecations
     defaultModel: "gpt-image-2.5-sunburst",
     models: [...gptImages],
@@ -140,7 +152,6 @@ export const provider2ImageAgent = {
     models: [
       "openai/gpt-image-2.5-sunburst",
       "openai/gpt-image-2.5-flare",
-      "openai/gpt-image-2",
       "google/gemini-3.1-flash-lite-image",
       "google/gemini-3.1-flash-image",
       "google/gemini-3-pro-image",

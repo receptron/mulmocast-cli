@@ -21,10 +21,10 @@
       }
     },
     {
-      "text": "Image with OpenAI gpt-image-1-mini",
+      "text": "Image with OpenAI gpt-image-2.5-flare",
       "imagePrompt": "Blue sky, a flock of birds",
       "imageParams": {
-        "model": "gpt-image-1-mini",
+        "model": "gpt-image-2.5-flare",
         "style": "anime-style",
         "provider": "openai"
       }

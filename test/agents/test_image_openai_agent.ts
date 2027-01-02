@@ -1,7 +1,14 @@
 import test, { mock } from "node:test";
 import assert from "node:assert";
 import { imageOpenaiAgent, buildDeprecatedModelMessage } from "../../src/agents/image_openai_agent.js";
-import { gptImageQuality, gptImages, isGptImage25Model, provider2ImageAgent } from "../../src/types/provider2agent.js";
+import {
+  gptImageQuality,
+  gptImages,
+  isGptImage25Model,
+  isGptImageModel,
+  provider2ImageAgent,
+  retiredGptImageModelHints,
+} from "../../src/types/provider2agent.js";
 import OpenAI from "openai";
 import type { OpenAIImageQuality } from "../../src/types/agent.js";
 import { agentCallContext } from "../fixtures.js";
@@ -24,9 +31,23 @@ test("buildDeprecatedModelMessage returns migration hint for dall-e-3", () => {
   assert.match(message, /gpt-image-2\.5-sunburst/);
 });
 
-test("buildDeprecatedModelMessage returns null for currently supported model", () => {
-  assert.strictEqual(buildDeprecatedModelMessage("gpt-image-1"), null);
-  assert.strictEqual(buildDeprecatedModelMessage("gpt-image-1-mini"), null);
+const AZURE_BASE_URL = "https://example.openai.azure.com/";
+const RETIRED_GPT_IMAGES = Object.keys(retiredGptImageModelHints);
+
+test("buildDeprecatedModelMessage returns null for models OpenAI still serves", () => {
+  [...gptImages, "gpt-image-2"].forEach((model) => assert.strictEqual(buildDeprecatedModelMessage(model), null, model));
+});
+
+test("buildDeprecatedModelMessage: GPT Image models OpenAI has shut down, except on a custom endpoint", () => {
+  assert.deepStrictEqual(RETIRED_GPT_IMAGES, ["gpt-image-1", "gpt-image-1-mini", "gpt-image-1.5"]);
+  RETIRED_GPT_IMAGES.forEach((model) => {
+    assert.strictEqual(
+      buildDeprecatedModelMessage(model),
+      `OpenAI image model "${model}" is no longer available. Use 'gpt-image-2.5-sunburst' or another supported model.`,
+    );
+    assert.strictEqual(buildDeprecatedModelMessage(model, AZURE_BASE_URL), null, model);
+  });
+  assert.ok(buildDeprecatedModelMessage("dall-e-3", AZURE_BASE_URL));
 });
 
 test("buildDeprecatedModelMessage returns null for unknown / future model names", () => {
@@ -61,10 +82,17 @@ test("imageOpenaiAgent rejects deprecated dall-e-3 before calling the API", asyn
   );
 });
 
-test("gptImages: the OpenAI image default and the 2.5 models take the GPT Image path", () => {
-  ["gpt-image-2.5-sunburst", "gpt-image-2.5-flare", provider2ImageAgent.openai.defaultModel].forEach((model) =>
-    assert.ok(gptImages.includes(model), `${model} is not in gptImages`),
+test("offered models: no model OpenAI has shut down or is about to, for OpenAI and OpenRouter", () => {
+  assert.deepStrictEqual(provider2ImageAgent.openai.models, ["gpt-image-2.5-sunburst", "gpt-image-2.5-flare"]);
+  [...RETIRED_GPT_IMAGES, "gpt-image-2"].forEach((model) =>
+    assert.strictEqual(provider2ImageAgent.openrouter.models.includes(`openai/${model}`), false, model),
   );
+  [provider2ImageAgent.openai, provider2ImageAgent.openrouter].forEach(({ defaultModel, models }) => assert.ok(models.includes(defaultModel), defaultModel));
+});
+
+test("isGptImageModel: every GPT Image model, offered or not", () => {
+  [...gptImages, ...RETIRED_GPT_IMAGES, "gpt-image-2"].forEach((model) => assert.strictEqual(isGptImageModel(model), true, model));
+  ["dall-e-3", "gemini-3-pro-image", "my-gpt-image-2", "gpt-image", ""].forEach((model) => assert.strictEqual(isGptImageModel(model), false, model));
 });
 
 test("gptImageQuality: the 2.5 models default to high; a set quality and the older models are left alone", () => {
@@ -82,15 +110,24 @@ test("isGptImage25Model: the 2.5 models only", () => {
   ["gpt-image-2", "gpt-image-1.5", "gpt-image-1", "gpt-image-1-mini", ""].forEach((model) => assert.strictEqual(isGptImage25Model(model), false, model));
 });
 
-const sentImageQuality = async (params: { model: string; quality?: OpenAIImageQuality }) => {
-  const sent: (string | null | undefined)[] = [];
+type CanvasSize = { width: number; height: number };
+type SentImageParams = { model: string; quality?: OpenAIImageQuality; canvasSize?: CanvasSize };
+
+const sentImageRequests = async (params: SentImageParams, baseURL?: string) => {
+  const sent: OpenAI.ImageGenerateParams[] = [];
   const generate = mock.method(OpenAI.Images.prototype, "generate", async (body: OpenAI.ImageGenerateParams) => {
-    sent.push(body.quality);
+    sent.push(body);
     throw new Error("request captured");
   });
   try {
     await assert.rejects(
-      () => imageOpenaiAgent({ ...baseParams, namedInputs: { prompt: "a cat", referenceImages: [] }, params: { ...params, canvasSize, moderation: "auto" } }),
+      () =>
+        imageOpenaiAgent({
+          ...baseParams,
+          config: { ...baseParams.config, baseURL },
+          namedInputs: { prompt: "a cat", referenceImages: [] },
+          params: { canvasSize, moderation: "auto", ...params },
+        }),
       /request captured/,
     );
   } finally {
@@ -99,9 +136,35 @@ const sentImageQuality = async (params: { model: string; quality?: OpenAIImageQu
   return sent;
 };
 
+const sentImageQuality = async (params: SentImageParams) => (await sentImageRequests(params)).map(({ quality }) => quality);
+
+test("imageOpenaiAgent rejects a GPT Image model OpenAI has shut down without sending a request", async () => {
+  const generate = mock.method(OpenAI.Images.prototype, "generate", async () => assert.fail("a request was sent"));
+  try {
+    await Promise.all(
+      RETIRED_GPT_IMAGES.map((model) =>
+        assert.rejects(
+          () => imageOpenaiAgent({ ...baseParams, namedInputs: { prompt: "a cat", referenceImages: [] }, params: { model, canvasSize, moderation: "auto" } }),
+          /no longer available/,
+          model,
+        ),
+      ),
+    );
+    assert.strictEqual(generate.mock.callCount(), 0);
+  } finally {
+    generate.mock.restore();
+  }
+});
+
+test("imageOpenaiAgent sends a model that is no longer offered to Azure with GPT Image options", async () => {
+  const landscape = { width: 1280, height: 720 };
+  const [request] = await sentImageRequests({ model: "gpt-image-1.5", canvasSize: landscape }, AZURE_BASE_URL);
+  assert.deepStrictEqual(request, { model: "gpt-image-1.5", prompt: "a cat", n: 1, size: "1536x1024", moderation: "auto", background: "opaque" });
+});
+
 test("imageOpenaiAgent sends the resolved quality to the OpenAI request", async () => {
   assert.deepStrictEqual(await sentImageQuality({ model: "gpt-image-2.5-sunburst" }), ["high"]);
   assert.deepStrictEqual(await sentImageQuality({ model: "gpt-image-2.5-flare", quality: "auto" }), ["auto"]);
   assert.deepStrictEqual(await sentImageQuality({ model: "gpt-image-2.5-sunburst", quality: "low" }), ["low"]);
-  assert.deepStrictEqual(await sentImageQuality({ model: "gpt-image-1" }), [undefined]);
+  assert.deepStrictEqual(await sentImageQuality({ model: "gpt-image-2" }), [undefined]);
 });

@@ -11,7 +11,7 @@
   },
   "imageParams": {
     "provider": "openai",
-    "model": "gpt-image-2",
+    "model": "gpt-image-2.5-sunburst",
     "style": "Whiteboard marker drawing: a hand-drawn sketch on a clean white dry-erase whiteboard, drawn with black, blue, red and green marker pens. Rough but confident strokes, simple diagrams, boxes, arrows, stick figures, underlines and quick handwritten labels. Slight marker texture, a few faint eraser smudges. Flat, bright, evenly lit, full-bleed white background. No photorealism, no gradients, no 3D rendering, no watercolor.",
     "images": {
       "board": {
