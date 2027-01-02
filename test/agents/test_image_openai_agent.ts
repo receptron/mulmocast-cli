@@ -13,47 +13,56 @@ import OpenAI from "openai";
 import type { OpenAIImageQuality } from "../../src/types/agent.js";
 import { agentCallContext } from "../fixtures.js";
 
+const OPENAI_BASE_URL = "https://api.openai.com/v1";
+const AZURE_BASE_URL = "https://example.openai.azure.com/";
+const GATEWAY_BASE_URL = "https://gateway.example.com/v1";
+
+// The SDK reads this variable, so a developer's shell must not decide which endpoint these tests use.
+delete process.env.OPENAI_BASE_URL;
+
 const baseParams = { ...agentCallContext, config: { apiKey: "fake-key-not-used" } };
 
 const canvasSize = { width: 1024, height: 1024 };
 
 test("buildDeprecatedModelMessage returns migration hint for dall-e-2", () => {
-  const message = buildDeprecatedModelMessage("dall-e-2");
+  const message = buildDeprecatedModelMessage("dall-e-2", OPENAI_BASE_URL);
   assert.ok(message);
   assert.match(message, /dall-e-2.*no longer available/);
   assert.match(message, /gpt-image-2\.5-sunburst/);
 });
 
 test("buildDeprecatedModelMessage returns migration hint for dall-e-3", () => {
-  const message = buildDeprecatedModelMessage("dall-e-3");
+  const message = buildDeprecatedModelMessage("dall-e-3", OPENAI_BASE_URL);
   assert.ok(message);
   assert.match(message, /dall-e-3.*no longer available/);
   assert.match(message, /gpt-image-2\.5-sunburst/);
 });
 
-const AZURE_BASE_URL = "https://example.openai.azure.com/";
 const RETIRED_GPT_IMAGES = Object.keys(retiredGptImageModelHints);
 
 test("buildDeprecatedModelMessage returns null for models OpenAI still serves", () => {
-  [...gptImages, "gpt-image-2"].forEach((model) => assert.strictEqual(buildDeprecatedModelMessage(model), null, model));
+  [...gptImages, "gpt-image-2"].forEach((model) => assert.strictEqual(buildDeprecatedModelMessage(model, OPENAI_BASE_URL), null, model));
 });
 
 test("buildDeprecatedModelMessage: GPT Image models OpenAI has shut down, except on a custom endpoint", () => {
-  assert.deepStrictEqual(RETIRED_GPT_IMAGES, ["gpt-image-1", "gpt-image-1-mini", "gpt-image-1.5"]);
+  assert.deepStrictEqual(RETIRED_GPT_IMAGES, ["gpt-image-1", "gpt-image-1-mini", "gpt-image-1.5", "gpt-image-1.5-2025-12-16"]);
   RETIRED_GPT_IMAGES.forEach((model) => {
     assert.strictEqual(
-      buildDeprecatedModelMessage(model),
+      buildDeprecatedModelMessage(model, OPENAI_BASE_URL),
       `OpenAI image model "${model}" is no longer available. Use 'gpt-image-2.5-sunburst' or another supported model.`,
     );
-    assert.strictEqual(buildDeprecatedModelMessage(model, AZURE_BASE_URL), null, model);
+    assert.ok(buildDeprecatedModelMessage(model, "https://eu.api.openai.com/v1"), model);
+    [AZURE_BASE_URL, GATEWAY_BASE_URL, "https://api.openai.com.example.com/v1", "not a url"].forEach((baseURL) =>
+      assert.strictEqual(buildDeprecatedModelMessage(model, baseURL), null, `${model} ${baseURL}`),
+    );
   });
   assert.ok(buildDeprecatedModelMessage("dall-e-3", AZURE_BASE_URL));
 });
 
 test("buildDeprecatedModelMessage returns null for unknown / future model names", () => {
-  assert.strictEqual(buildDeprecatedModelMessage("gpt-image-99"), null);
-  assert.strictEqual(buildDeprecatedModelMessage("typo-model"), null);
-  assert.strictEqual(buildDeprecatedModelMessage(""), null);
+  assert.strictEqual(buildDeprecatedModelMessage("gpt-image-99", OPENAI_BASE_URL), null);
+  assert.strictEqual(buildDeprecatedModelMessage("typo-model", OPENAI_BASE_URL), null);
+  assert.strictEqual(buildDeprecatedModelMessage("", OPENAI_BASE_URL), null);
 });
 
 test("imageOpenaiAgent rejects deprecated dall-e-2 before calling the API", async () => {
@@ -160,6 +169,32 @@ test("imageOpenaiAgent sends a model that is no longer offered to Azure with GPT
   const landscape = { width: 1280, height: 720 };
   const [request] = await sentImageRequests({ model: "gpt-image-1.5", canvasSize: landscape }, AZURE_BASE_URL);
   assert.deepStrictEqual(request, { model: "gpt-image-1.5", prompt: "a cat", n: 1, size: "1536x1024", moderation: "auto", background: "opaque" });
+});
+
+test("imageOpenaiAgent: a gateway set only through the SDK's OPENAI_BASE_URL is a custom endpoint", async () => {
+  process.env.OPENAI_BASE_URL = GATEWAY_BASE_URL;
+  try {
+    const requests = await sentImageRequests({ model: "gpt-image-1.5" });
+    assert.deepStrictEqual(
+      requests.map(({ model }) => model),
+      ["gpt-image-1.5"],
+    );
+  } finally {
+    delete process.env.OPENAI_BASE_URL;
+  }
+});
+
+test("imageOpenaiAgent rejects a shut-down model when OpenAI's own URL is configured", async () => {
+  await assert.rejects(
+    () =>
+      imageOpenaiAgent({
+        ...baseParams,
+        config: { ...baseParams.config, baseURL: OPENAI_BASE_URL },
+        namedInputs: { prompt: "a cat", referenceImages: [] },
+        params: { model: "gpt-image-1.5", canvasSize, moderation: "auto" },
+      }),
+    /no longer available/,
+  );
 });
 
 test("imageOpenaiAgent sends the resolved quality to the OpenAI request", async () => {

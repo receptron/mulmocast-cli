@@ -94,6 +94,7 @@ export const retiredGptImageModelHints = {
   "gpt-image-1": supportedOpenAIImageReplacementHint,
   "gpt-image-1-mini": supportedOpenAIImageReplacementHint,
   "gpt-image-1.5": supportedOpenAIImageReplacementHint,
+  "gpt-image-1.5-2025-12-16": supportedOpenAIImageReplacementHint,
 } as const satisfies Record<string, string>;
 
 export type RetiredGptImageModel = keyof typeof retiredGptImageModelHints;

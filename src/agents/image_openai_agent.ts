@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { AgentFunction, AgentFunctionInfo, GraphAILogger } from "graphai";
 import { toFile, AuthenticationError, RateLimitError, APIError } from "openai";
-import { createOpenAIClient } from "../utils/openai_client.js";
+import { createOpenAIClient, isOpenAIEndpoint } from "../utils/openai_client.js";
 import { safeFetch, FETCH_DOWNLOAD_TIMEOUT_MS } from "../utils/fetch.js";
 import {
   provider2ImageAgent,
@@ -31,14 +31,14 @@ const isDeprecatedOpenAIImageModel = (model: string): model is DeprecatedOpenAII
 
 const isRetiredGptImageModel = (model: string): model is RetiredGptImageModel => model in retiredGptImageModelHints;
 
-const deprecatedModelHint = (model: string, baseURL?: string): string | null => {
+const deprecatedModelHint = (model: string, baseURL: string): string | null => {
   if (isDeprecatedOpenAIImageModel(model)) return deprecatedOpenAIImageModelHints[model];
   // A custom endpoint (Azure, a gateway) may still serve what OpenAI itself has shut down.
-  if (!baseURL && isRetiredGptImageModel(model)) return retiredGptImageModelHints[model];
+  if (isOpenAIEndpoint(baseURL) && isRetiredGptImageModel(model)) return retiredGptImageModelHints[model];
   return null;
 };
 
-export const buildDeprecatedModelMessage = (model: string, baseURL?: string): string | null => {
+export const buildDeprecatedModelMessage = (model: string, baseURL: string): string | null => {
   const hint = deprecatedModelHint(model, baseURL);
   return hint && `OpenAI image model "${model}" is no longer available. ${hint}`;
 };
@@ -58,13 +58,14 @@ export const imageOpenaiAgent: AgentFunction<OpenAIImageAgentParams, AgentBuffer
     });
   }
   const model = params.model ?? provider2ImageAgent["openai"].defaultModel;
-  const deprecatedMessage = buildDeprecatedModelMessage(model, baseURL);
+  const openai = createOpenAIClient({ apiKey, baseURL, apiVersion });
+  // The client's own URL, because the SDK falls back to OPENAI_BASE_URL when none is configured.
+  const deprecatedMessage = buildDeprecatedModelMessage(model, openai.baseURL);
   if (deprecatedMessage) {
     throw new Error(deprecatedMessage, {
       cause: agentGenerationError("imageOpenaiAgent", imageAction, unsupportedModelTarget),
     });
   }
-  const openai = createOpenAIClient({ apiKey, baseURL, apiVersion });
   const size = (() => {
     if (isGptImageModel(model)) {
       if (canvasSize.width > canvasSize.height) {
