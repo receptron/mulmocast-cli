@@ -104,6 +104,10 @@ export type KotodamaTTSAgentParams = TTSAgentParams & {
   decoration: string;
 };
 
+export type AniwaffleTTSAgentParams = TTSAgentParams & {
+  model: string;
+};
+
 export type GoogleTTSAgentParams = TTSAgentParams & {
   speed: number;
   model: string;

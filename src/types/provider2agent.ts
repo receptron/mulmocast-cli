@@ -58,6 +58,15 @@ export const provider2TTSAgent = {
     defaultDecoration: "neutral",
     keyName: "KOTODAMA_API_KEY",
   },
+  aniwaffle: {
+    agentName: "ttsAniwaffleAgent",
+    hasLimitedConcurrency: true,
+    defaultModel: "waffle:0.1-flash-preview",
+    defaultVoice: "builtin_voice_068", // Kohana
+    // https://aniwaffle.com/docs/models
+    models: ["waffle:0.1-flash-preview", "waffle:0.1-preview", "waffle:0.1-stereo-preview"],
+    keyName: "ANIWAFFLE_API_KEY",
+  },
   mock: {
     agentName: "mediaMockAgent",
     hasLimitedConcurrency: true,

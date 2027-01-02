@@ -14,6 +14,7 @@ import ttsOpenrouterAgent from "./tts_openrouter_agent.js";
 import ttsGoogleAgent from "./tts_google_agent.js";
 import ttsGeminiAgent from "./tts_gemini_agent.js";
 import ttsKotodamaAgent from "./tts_kotodama_agent.js";
+import ttsAniwaffleAgent from "./tts_aniwaffle_agent.js";
 import validateSchemaAgent from "./validate_schema_agent.js";
 import soundEffectReplicateAgent from "./sound_effect_replicate_agent.js";
 import lipSyncReplicateAgent from "./lipsync_replicate_agent.js";
@@ -49,6 +50,7 @@ export {
   ttsGoogleAgent,
   ttsGeminiAgent,
   ttsKotodamaAgent,
+  ttsAniwaffleAgent,
   validateSchemaAgent,
   soundEffectReplicateAgent,
   lipSyncReplicateAgent,

@@ -281,6 +281,16 @@ describe("estimateUsage: pricing edges", () => {
     assert.ok(Math.abs((tts.costUSD ?? 0) - (10 * 80) / 1_000_000) < 1e-12);
   });
 
+  it("counts aniwaffle characters without a cost", () => {
+    const script = makeScript([{ speaker: "Presenter", text: "0123456789" }], {
+      speechParams: { speakers: { Presenter: { voiceId: "builtin_voice_068", provider: "aniwaffle", displayName: { en: "Presenter" } } } },
+    });
+    const tts = byProcess(estimateUsage(script), "tts")[0];
+    assert.equal(tts.model, "waffle:0.1-flash-preview");
+    assert.deepEqual(tts.inputChars, { value: 10, precision: "exact" });
+    assert.equal(tts.costUSD, undefined);
+  });
+
   it("emits no records for mock providers", () => {
     const script = makeScript([{ speaker: "Presenter", text: "Hello", imagePrompt: "cat" }], {
       imageParams: { provider: "mock" },

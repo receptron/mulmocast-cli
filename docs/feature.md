@@ -10,7 +10,7 @@ This document describes MulmoCast features, especially advanced features beyond 
 
 Basic video, audio, and image generation features:
 
-- **TTS (Text-to-Speech)** - 複数のプロバイダー対応（OpenAI, Gemini, Google, ElevenLabs, Kotodama）
+- **TTS (Text-to-Speech)** - 複数のプロバイダー対応（OpenAI, Gemini, Google, ElevenLabs, Kotodama, Aniwaffle）
 - **画像生成 (Image Generation)** - OpenAI DALL-E, Google Imagen, Replicate対応
 - **動画生成 (Video Generation)** - Google Veo, Replicate各種モデル対応
 - **PDF生成 (PDF Generation)** - プレゼンテーション資料のPDF化

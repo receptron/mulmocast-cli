@@ -255,6 +255,7 @@ ANTHROPIC_API_TOKEN=sk-ant-...
 REPLICATE_API_TOKEN=r8_...
 ELEVENLABS_API_KEY=...
 KOTODAMA_API_KEY=...
+ANIWAFFLE_API_KEY=...
 BROWSERLESS_API_TOKEN=...
 ```
 
@@ -332,15 +333,15 @@ A `UsageCollector` is automatically created inside `initializeContextFromFiles` 
 ```ts
 type UsageRecord = {
   agent: string; // "imageOpenaiAgent" | "ttsGeminiAgent" | "openAIAgent" | …
-  provider: string; // "openai" | "google" | "replicate" | "elevenlabs" | "kotodama" | "gemini" | "anthropic" | "groq" | "openrouter"
+  provider: string; // "openai" | "google" | "replicate" | "elevenlabs" | "kotodama" | "aniwaffle" | "gemini" | "anthropic" | "groq" | "openrouter"
   model: string; // resolved model name as actually used
   beatIndex?: number; // from the mapAgent that dispatched the call
   inputTokens?: number; // LLM / token-billed image / Gemini TTS
   outputTokens?: number;
   totalTokens?: number;
   predictSec?: number; // Replicate (metrics.predict_time) and Veo (ffprobed mp4)
-  inputChars?: number; // char-billed TTS (openai legacy / google / kotodama / elevenlabs / openrouter)
-  costUSD?: number; // billed amount the provider reported (OpenRouter usage.cost), when present
+  inputChars?: number; // char-billed TTS (openai legacy / google / kotodama / elevenlabs / openrouter), text length for aniwaffle
+  costUSD?: number; // billed amount the provider reported (OpenRouter usage.cost, Aniwaffle X-Cost-Usd), when present
   cached: boolean; // always false in practice — cache hits don't fire the callback at all
   retryAttempt?: number; // from log.retryCount
   timestamp: string; // ISO-8601
@@ -360,7 +361,7 @@ type AgentUsage = {
   totalTokens?: number;
   predictSec?: number;
   inputChars?: number;
-  costUSD?: number; // billed amount the provider reported (OpenRouter's usage.cost)
+  costUSD?: number; // billed amount the provider reported (OpenRouter's usage.cost, Aniwaffle's X-Cost-Usd header)
 };
 ```
 
@@ -379,6 +380,7 @@ type AgentUsage = {
 | `ttsOpenaiAgent` (gpt-4o-mini-tts)            | openai     | `gpt-4o-mini-tts`                                              | —           | —            | —           | —                 | ✅ (token billing — see [Known gaps](#known-gaps))       |
 | `ttsGoogleAgent`                              | google     | voice tier name                                                | —           | —            | —           | —                 | ✅                                                       |
 | `ttsKotodamaAgent`                            | kotodama   | speaker_id                                                     | —           | —            | —           | —                 | ✅                                                       |
+| `ttsAniwaffleAgent`                           | aniwaffle  | `waffle:0.1-*`                                                 | —           | —            | —           | —                 | ✅ (`costUSD` from the `X-Cost-Usd` header)              |
 | `ttsElevenlabsAgent`                          | elevenlabs | `eleven_*`                                                     | —           | —            | —           | —                 | ✅ (`character-cost` HTTP header, already post-discount) |
 | `ttsGeminiAgent`                              | gemini     | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, …         | ✅          | ✅           | ✅          | —                 | —                                                        |
 | `openAIAgent` (`@graphai/openai_agent`)       | openai     | `gpt-4o-*`, etc.                                               | ✅          | ✅           | ✅          | —                 | —                                                        |
