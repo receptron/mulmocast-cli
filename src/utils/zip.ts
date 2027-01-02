@@ -1,6 +1,10 @@
 import fs from "fs";
-import { ZipArchive, ArchiverError } from "archiver";
 import path from "path";
+import { pipeline } from "stream/promises";
+import { ZipFile } from "yazl";
+
+const ZIP_OPTIONS = { compressionLevel: 9 };
+const REGULAR_FILE_MODE = 0o100644;
 
 /**
  * Promise-based ZIP archive builder
@@ -12,32 +16,23 @@ import path from "path";
  * await zipper.finalize();
  */
 export class ZipBuilder {
-  private archive: ZipArchive;
-  private output: fs.WriteStream;
+  private zip = new ZipFile();
+  private written: Promise<void>;
   private outputPath: string;
   private finalized = false;
 
   constructor(outputPath: string) {
     this.outputPath = outputPath;
-    this.output = fs.createWriteStream(outputPath);
-    this.archive = new ZipArchive({
-      zlib: { level: 9 }, // Maximum compression level
+    const output = fs.createWriteStream(outputPath);
+    this.written = new Promise((resolve, reject) => {
+      this.zip.on("error", (err: Error) => {
+        reject(err);
+        output.destroy();
+      });
+      pipeline(this.zip.outputStream, output).then(resolve, reject);
     });
-
-    // Pipe archive data to the file
-    this.archive.pipe(this.output);
-
-    // Error handling
-    this.archive.on("error", (err: Error) => {
-      throw err;
-    });
-
-    this.archive.on("warning", (err: ArchiverError) => {
-      if (err.code !== "ENOENT") {
-        throw err;
-      }
-      // console.warn("ZIP warning:", err);
-    });
+    // finalize() reports the failure; without this, one that comes earlier would end the process.
+    this.written.catch(() => {});
   }
 
   /**
@@ -54,8 +49,7 @@ export class ZipBuilder {
       throw new Error(`File not found: ${filePath}`);
     }
 
-    const name = nameInZip ?? path.basename(filePath);
-    this.archive.file(filePath, { name });
+    this.zip.addFile(filePath, nameInZip ?? path.basename(filePath), ZIP_OPTIONS);
   }
 
   /**
@@ -87,7 +81,16 @@ export class ZipBuilder {
     }
 
     const dest = destPath ?? path.basename(dirPath);
-    this.archive.directory(dirPath, dest);
+    fs.readdirSync(dirPath, { recursive: true, encoding: "utf8" }).forEach((relativePath) => {
+      const source = path.join(dirPath, relativePath);
+      const stats = fs.statSync(source);
+      const nameInZip = path.posix.join(dest, relativePath.split(path.sep).join("/"));
+      if (stats.isDirectory()) {
+        this.zip.addEmptyDirectory(nameInZip, { mtime: stats.mtime, mode: stats.mode });
+      } else {
+        this.zip.addFile(source, nameInZip, ZIP_OPTIONS);
+      }
+    });
   }
 
   /**
@@ -100,7 +103,7 @@ export class ZipBuilder {
       throw new Error("Cannot add content after finalize() has been called");
     }
 
-    this.archive.append(content, { name: nameInZip });
+    this.zip.addBuffer(Buffer.from(content), nameInZip, { ...ZIP_OPTIONS, mode: REGULAR_FILE_MODE });
   }
 
   /**
@@ -113,20 +116,9 @@ export class ZipBuilder {
     }
 
     this.finalized = true;
-
-    return new Promise((resolve, reject) => {
-      this.output.on("close", () => {
-        // const bytes = this.archive.pointer();
-        // console.log(`ZIP archive created: ${this.outputPath} (${bytes} bytes)`);
-        resolve(this.outputPath);
-      });
-
-      this.output.on("error", reject);
-      this.archive.on("error", reject);
-
-      // Finalize the archive
-      this.archive.finalize();
-    });
+    this.zip.end();
+    await this.written;
+    return this.outputPath;
   }
 
   /**
