@@ -6,6 +6,43 @@ import { ZipFile } from "yazl";
 // DOS timestamps, because yazl's default format crashes on a file dated before 1970.
 const ZIP_OPTIONS = { compressionLevel: 9, forceDosTimestamp: true };
 
+interface SourceFile {
+  filePath: string;
+  nameInZip: string;
+}
+
+const readSource = async (file: SourceFile) => {
+  const stats = await fs.promises.stat(file.filePath);
+  if (!stats.isFile()) {
+    throw new Error(`Not a file: ${file.filePath}`);
+  }
+  return { ...file, stats };
+};
+
+const writeZip = async (sources: Awaited<ReturnType<typeof readSource>>[], outputPath: string) => {
+  const zip = new ZipFile();
+  const failure = new AbortController();
+  const fail = (err: Error) => failure.abort(err);
+  zip.on("error", fail);
+
+  // yazl never closes a reader when the archive fails, so this keeps hold of the open one.
+  let reader: fs.ReadStream | undefined;
+  try {
+    sources.forEach(({ filePath, nameInZip, stats: { size, mtime, mode } }) => {
+      zip.addReadStreamLazy(nameInZip, { ...ZIP_OPTIONS, size, mtime, mode }, (callback) => {
+        reader = fs.createReadStream(filePath).on("error", fail);
+        callback(null, reader);
+      });
+    });
+    zip.end();
+    await pipeline(zip.outputStream, fs.createWriteStream(outputPath), { signal: failure.signal });
+  } catch (err) {
+    throw failure.signal.aborted ? failure.signal.reason : err;
+  } finally {
+    reader?.destroy();
+  }
+};
+
 /**
  * Promise-based ZIP archive builder
  *
@@ -16,7 +53,7 @@ const ZIP_OPTIONS = { compressionLevel: 9, forceDosTimestamp: true };
  * await zipper.finalize();
  */
 export class ZipBuilder {
-  private files: { filePath: string; nameInZip: string }[] = [];
+  private files: SourceFile[] = [];
   private outputPath: string;
   private finalized = false;
 
@@ -51,17 +88,8 @@ export class ZipBuilder {
     }
 
     this.finalized = true;
-    const zip = new ZipFile();
-    this.files.forEach(({ filePath, nameInZip }) => zip.addFile(filePath, nameInZip, ZIP_OPTIONS));
-    zip.end();
-
-    const sourceFailed = new AbortController();
-    zip.on("error", (err: Error) => sourceFailed.abort(err));
-    try {
-      await pipeline(zip.outputStream, fs.createWriteStream(this.outputPath), { signal: sourceFailed.signal });
-    } catch (err) {
-      throw sourceFailed.signal.aborted ? sourceFailed.signal.reason : err;
-    }
+    const sources = await Promise.all(this.files.map(readSource));
+    await writeZip(sources, this.outputPath);
     return this.outputPath;
   }
 

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { buffer } from "node:stream/consumers";
@@ -94,7 +95,9 @@ test("ZipBuilder stores what a symbolic link points to", { skip: process.platfor
 test("ZipBuilder accepts a file dated before 1970", async () => {
   const dir = makeTmpDir();
   const source = writeFile(dir, "old.txt", "old");
-  fs.utimesSync(source, -100, -100);
+  const before1970 = new Date(-100_000);
+  fs.utimesSync(source, before1970, before1970);
+  assert.ok(fs.statSync(source).mtimeMs < 0);
   const zipper = new ZipBuilder(path.join(dir, "out.zip"));
   zipper.addFile(source);
   assert.deepStrictEqual(namesAndBodies(await readZip(await zipper.finalize())), [["old.txt", "old"]]);
@@ -110,6 +113,7 @@ test("ZipBuilder refuses a missing source and any use after finalize", async () 
   const dir = makeTmpDir();
   const zipper = new ZipBuilder(path.join(dir, "out.zip"));
   assert.throws(() => zipper.addFile(path.join(dir, "missing.txt")), /File not found/);
+  assert.deepStrictEqual(fs.readdirSync(dir), []);
   await zipper.finalize();
   assert.throws(() => zipper.addFile(dir), /after finalize/);
   await assert.rejects(zipper.finalize(), /already been finalized/);
@@ -124,10 +128,29 @@ test("ZipBuilder.finalize rejects when the archive cannot be made", async () => 
     return zipper;
   };
   await assert.rejects(build("no-such-folder/out.zip", source).finalize(), { code: "ENOENT" });
-  await assert.rejects(build("out.zip", dir).finalize(), /not a file/);
+  await assert.rejects(build("out.zip", dir).finalize(), /Not a file/);
   await assert.rejects(build("out.zip", source, "../a.txt").finalize(), /invalid relative path/);
 
   const vanished = build("out.zip", source);
   fs.rmSync(source);
   await assert.rejects(vanished.finalize(), { code: "ENOENT" });
+});
+
+test("ZipBuilder.finalize closes the source it was reading when the archive fails", async (t) => {
+  const dir = makeTmpDir();
+  const large = writeFile(dir, "large.bin", "");
+  fs.writeFileSync(large, randomBytes(4 * 1024 * 1024));
+  const opened = t.mock.method(fs, "createReadStream");
+  const failWith = async (outputPath: string, nameInZip: string, expected: RegExp) => {
+    const zipper = new ZipBuilder(path.join(dir, outputPath));
+    zipper.addFile(large);
+    zipper.addFile(large, nameInZip);
+    await assert.rejects(zipper.finalize(), expected);
+  };
+  await failWith("out.zip", "../large.bin", /invalid relative path/);
+  await failWith("no-such-folder/out.zip", "copy.bin", /ENOENT/);
+
+  const readers = opened.mock.calls.map(({ result }) => result);
+  assert.strictEqual(readers.length, 2);
+  assert.ok(readers.every((reader) => reader?.destroyed));
 });
