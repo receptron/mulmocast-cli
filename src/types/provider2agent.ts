@@ -1,6 +1,7 @@
 // node & browser
 
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+export const TRUSTEDROUTER_BASE_URL = "https://api.trustedrouter.com/v1";
 
 export const provider2TTSAgent = {
   openai: {
@@ -27,6 +28,26 @@ export const provider2TTSAgent = {
     keyName: "OPENROUTER_API_KEY",
     baseURLKeyName: "OPENROUTER_BASE_URL",
     defaultBaseURL: OPENROUTER_BASE_URL,
+  },
+  trustedrouter: {
+    agentName: "ttsTrustedrouterAgent",
+    hasLimitedConcurrency: false,
+    // Voices are listed per model in https://api.trustedrouter.com/v1/models?output_modalities=speech
+    defaultModel: "elevenlabs/eleven-multilingual-v2",
+    defaultVoice: "EXAVITQu4vr4xnSDxMaL", // Sarah; ElevenLabs voices go by id here
+    models: [
+      "elevenlabs/eleven-multilingual-v2",
+      "elevenlabs/eleven-v4",
+      "elevenlabs/eleven-v3",
+      "elevenlabs/eleven-flash-v2.5",
+      "elevenlabs/eleven-turbo-v2.5",
+      "mistralai/voxtral-mini-tts-3",
+      "microsoft/mai-voice-2.1",
+      "x-ai/grok-voice-tts-1.0",
+    ],
+    keyName: "TRUSTEDROUTER_API_KEY",
+    baseURLKeyName: "TRUSTEDROUTER_BASE_URL",
+    defaultBaseURL: TRUSTEDROUTER_BASE_URL,
   },
   google: {
     agentName: "ttsGoogleAgent",
@@ -165,6 +186,16 @@ export const provider2ImageAgent = {
     baseURLKeyName: "OPENROUTER_BASE_URL",
     defaultBaseURL: OPENROUTER_BASE_URL,
     maxReferenceImages: 10,
+  },
+  trustedrouter: {
+    agentName: "imageTrustedrouterAgent",
+    // The only one of these models that takes reference images; the others reject them.
+    defaultModel: "google/gemini-3.1-flash-image",
+    models: ["google/gemini-3.1-flash-image", "openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.5-flare", "x-ai/grok-imagine-image-2.0"],
+    keyName: "TRUSTEDROUTER_API_KEY",
+    baseURLKeyName: "TRUSTEDROUTER_BASE_URL",
+    defaultBaseURL: TRUSTEDROUTER_BASE_URL,
+    maxReferenceImages: 14,
   },
   google: {
     agentName: "imageGenAIAgent",
@@ -643,6 +674,27 @@ export const provider2LLMAgent = {
       "google/gemini-3.8-flash",
     ],
   },
+  trustedrouter: {
+    agentName: "trustedRouterAgent",
+    defaultModel: "openai/gpt-5.6-sol",
+    keyName: "TRUSTEDROUTER_API_KEY",
+    baseURLKeyName: "TRUSTEDROUTER_BASE_URL",
+    defaultBaseURL: TRUSTEDROUTER_BASE_URL,
+    max_tokens: 8192,
+    models: [
+      "openai/gpt-5.6-sol",
+      "openai/gpt-5.6-terra",
+      "openai/gpt-6.1-sol",
+      "anthropic/claude-opus-5.5",
+      "anthropic/claude-sonnet-5.5",
+      "google/gemini-3.8-flash",
+      "deepseek/deepseek-v4.1-flash",
+      "moonshotai/kimi-k3.1-pro",
+      "qwen/qwen3.8-max",
+      "z-ai/glm-5.3",
+      "mistralai/mistral-large-4",
+    ],
+  },
   mock: {
     agentName: "mediaMockAgent",
     defaultModel: "mock",
@@ -672,13 +724,14 @@ export const defaultProviders: {
 export const llm = Object.keys(provider2LLMAgent) as (keyof typeof provider2LLMAgent)[];
 export type LLM = keyof typeof provider2LLMAgent;
 
-export const htmlLLMProvider = ["openai", "anthropic", "openrouter", "mock"];
+export const htmlLLMProvider = ["openai", "anthropic", "openrouter", "trustedrouter", "mock"];
 
 // Provider name literals. Compare via these identifiers (e.g. provider === ProviderName.Replicate)
 // instead of raw strings.
 export const ProviderName = {
   OpenAI: "openai",
   OpenRouter: "openrouter",
+  TrustedRouter: "trustedrouter",
   Google: "google",
   Gemini: "gemini",
   Anthropic: "anthropic",
@@ -819,8 +872,46 @@ const openrouterPricing: Record<string, ModelPricing> = {
   "google/gemini-3.8-flash": openrouterTokenPricing(0.825, 4.125),
 };
 
+// From TrustedRouter's public model list (https://api.trustedrouter.com/v1/models). The Gemini image price is for 1K, the
+// size used when no resolution is sent. Grok images stay unpriced: their price depends on the quality.
+const TRUSTEDROUTER_PRICING_AS_OF = "2026-12-27";
+
+const trustedrouterTokenPricing = (inputPerMTokensUSD: number, outputPerMTokensUSD: number): ModelPricing => ({
+  unit: "tokens",
+  inputPerMTokensUSD,
+  outputPerMTokensUSD,
+  asOf: TRUSTEDROUTER_PRICING_AS_OF,
+});
+const trustedrouterCharPricing = (perMCharsUSD: number): ModelPricing => ({ unit: "chars", perMCharsUSD, asOf: TRUSTEDROUTER_PRICING_AS_OF });
+
+const trustedrouterPricing: Record<string, ModelPricing> = {
+  "elevenlabs/eleven-multilingual-v2": trustedrouterCharPricing(84.4),
+  "elevenlabs/eleven-v4": trustedrouterCharPricing(84.4),
+  "elevenlabs/eleven-v3": trustedrouterCharPricing(84.4),
+  "elevenlabs/eleven-flash-v2.5": trustedrouterCharPricing(42.2),
+  "elevenlabs/eleven-turbo-v2.5": trustedrouterCharPricing(42.2),
+  "mistralai/voxtral-mini-tts-3": trustedrouterCharPricing(13.715),
+  "microsoft/mai-voice-2.1": trustedrouterCharPricing(23.21),
+  "x-ai/grok-voice-tts-1.0": trustedrouterCharPricing(15.825),
+  "google/gemini-3.1-flash-image": { unit: "images", perImageUSD: 0.070896, asOf: TRUSTEDROUTER_PRICING_AS_OF },
+  "openai/gpt-image-2.5-sunburst": trustedrouterTokenPricing(5.275, 31.65),
+  "openai/gpt-image-2.5-flare": trustedrouterTokenPricing(5.275, 31.65),
+  "openai/gpt-5.6-sol": trustedrouterTokenPricing(5.275, 31.65),
+  "openai/gpt-5.6-terra": trustedrouterTokenPricing(2.11, 12.66),
+  "openai/gpt-6.1-sol": trustedrouterTokenPricing(2.11, 10.55),
+  "anthropic/claude-opus-5.5": trustedrouterTokenPricing(4.22, 21.1),
+  "anthropic/claude-sonnet-5.5": trustedrouterTokenPricing(2.11, 10.55),
+  "google/gemini-3.8-flash": trustedrouterTokenPricing(0.79125, 3.95625),
+  "deepseek/deepseek-v4.1-flash": trustedrouterTokenPricing(0.01055, 0.2532),
+  "moonshotai/kimi-k3.1-pro": trustedrouterTokenPricing(0.2532, 4.1567),
+  "qwen/qwen3.8-max": trustedrouterTokenPricing(1.477, 4.431),
+  "z-ai/glm-5.3": trustedrouterTokenPricing(0.1899, 1.477),
+  "mistralai/mistral-large-4": trustedrouterTokenPricing(0.7385, 2.2155),
+};
+
 export const modelPricing: Record<string, Record<string, ModelPricing>> = {
   openrouter: openrouterPricing,
+  trustedrouter: trustedrouterPricing,
   openai: {
     // https://developers.openai.com/api/docs/models/gpt-4o-mini-tts
     "gpt-4o-mini-tts": { unit: "tokens", inputPerMTokensUSD: 0.6, outputPerMTokensUSD: 12, asOf: "2026-07-03" },

@@ -9,6 +9,7 @@ export interface OpenAIClientOptions {
   apiKey?: string;
   baseURL?: string;
   apiVersion?: string; // Azure only
+  defaultHeaders?: Record<string, string>;
 }
 
 /**
@@ -36,7 +37,7 @@ export const isOpenAIEndpoint = (baseURL: string): boolean => URL.canParse(baseU
  * - Otherwise, returns standard OpenAI client
  */
 export const createOpenAIClient = (options: OpenAIClientOptions): OpenAI => {
-  const { apiKey, baseURL, apiVersion } = options;
+  const { apiKey, baseURL, apiVersion, defaultHeaders } = options;
 
   if (isAzureEndpoint(baseURL)) {
     return new AzureOpenAI({
@@ -51,5 +52,6 @@ export const createOpenAIClient = (options: OpenAIClientOptions): OpenAI => {
     apiKey,
     baseURL,
     timeout: OPENAI_REQUEST_TIMEOUT_MS,
+    ...(defaultHeaders && { defaultHeaders }),
   });
 };

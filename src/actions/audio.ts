@@ -8,6 +8,7 @@ import { fileWriteAgent } from "@graphai/vanilla_node_agents";
 import {
   ttsOpenaiAgent,
   ttsOpenrouterAgent,
+  ttsTrustedrouterAgent,
   ttsGoogleAgent,
   ttsGeminiAgent,
   ttsElevenlabsAgent,
@@ -266,6 +267,7 @@ const audioAgents = {
   fileWriteAgent,
   ttsOpenaiAgent,
   ttsOpenrouterAgent,
+  ttsTrustedrouterAgent,
   ttsGoogleAgent,
   ttsGeminiAgent,
   ttsKotodamaAgent,
