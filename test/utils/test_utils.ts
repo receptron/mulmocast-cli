@@ -167,6 +167,24 @@ test("test settings2GraphAIConfig (openrouter isolation and overrides)", async (
   });
 });
 
+test("test settings2GraphAIConfig (atlara isolation and overrides)", async () => {
+  const res11 = settings2GraphAIConfig({}, { OPENAI_API_KEY: "openai_env", ATLARA_API_KEY: "atlara_env" });
+  assert.deepStrictEqual(res11, {
+    openAIAgent: { apiKey: "openai_env" },
+    ttsOpenaiAgent: { apiKey: "openai_env" },
+    imageOpenaiAgent: { apiKey: "openai_env" },
+    atlaraAgent: { apiKey: "atlara_env", baseURL: "https://api.atlara.ai/v1" },
+  });
+
+  const res12 = settings2GraphAIConfig(
+    { LLM_ATLARA_API_KEY: "llm_atlara_setting", ATLARA_BASE_URL: "http://127.0.0.1:27734/v1" },
+    { ATLARA_API_KEY: "atlara_env" },
+  );
+  assert.deepStrictEqual(res12, {
+    atlaraAgent: { apiKey: "llm_atlara_setting", baseURL: "http://127.0.0.1:27734/v1" },
+  });
+});
+
 test("test deepClean", async () => {
   const agents = {
     openAIAgent: { apiKey: "aaa", baseURL: "" },

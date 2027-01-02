@@ -8,7 +8,7 @@ import { groqAgent } from "@graphai/groq_agent";
 import * as agents from "@graphai/vanilla";
 import { fileWriteAgent } from "@graphai/vanilla_node_agents";
 import { browserlessAgent } from "@graphai/browserless_agent";
-import { openRouterAgent } from "../agents/index.js";
+import { openRouterAgent, atlaraAgent } from "../agents/index.js";
 import validateSchemaAgent from "../agents/validate_schema_agent.js";
 import { readTemplatePrompt, mkdir, writingMessage } from "../utils/file.js";
 import { browserlessCacheGenerator } from "../utils/filters.js";
@@ -239,6 +239,7 @@ export const createMulmoScriptFromUrl = async ({ urls, templateName, outDirPath,
       ...vanillaAgents,
       openAIAgent,
       openRouterAgent,
+      atlaraAgent,
       anthropicAgent,
       geminiAgent,
       groqAgent,
@@ -285,6 +286,7 @@ export const createMulmoScriptFromFile = async (
       ...vanillaAgents,
       openAIAgent,
       openRouterAgent,
+      atlaraAgent,
       anthropicAgent,
       geminiAgent,
       groqAgent,

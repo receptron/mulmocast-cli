@@ -1,6 +1,7 @@
 // node & browser
 
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+export const ATLARA_BASE_URL = "https://api.atlara.ai/v1";
 
 export const provider2TTSAgent = {
   openai: {
@@ -631,6 +632,15 @@ export const provider2LLMAgent = {
       "google/gemini-3.8-flash",
     ],
   },
+  atlara: {
+    agentName: "atlaraAgent",
+    defaultModel: "DeepSeek-V4.1-Flash",
+    keyName: "ATLARA_API_KEY",
+    baseURLKeyName: "ATLARA_BASE_URL",
+    defaultBaseURL: ATLARA_BASE_URL,
+    max_tokens: 8192,
+    models: ["DeepSeek-V4.1-Flash", "GLM-5.3", "qwen/qwen3.8-27b", "claude-haiku-5.5", "sonnet-5.5", "gemini-3.8-flash", "gpt-6-luna"],
+  },
   mock: {
     agentName: "mediaMockAgent",
     defaultModel: "mock",
@@ -660,7 +670,7 @@ export const defaultProviders: {
 export const llm = Object.keys(provider2LLMAgent) as (keyof typeof provider2LLMAgent)[];
 export type LLM = keyof typeof provider2LLMAgent;
 
-export const htmlLLMProvider = ["openai", "anthropic", "openrouter", "mock"];
+export const htmlLLMProvider = ["openai", "anthropic", "openrouter", "atlara", "mock"];
 
 // Provider name literals. Compare via these identifiers (e.g. provider === ProviderName.Replicate)
 // instead of raw strings.

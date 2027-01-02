@@ -172,6 +172,19 @@ Configure in MulmoScript (`speechParams.speakers.<name>.provider`, `imageParams`
 }
 ```
 
+#### (Optional) For Atlara (LLM)
+
+[Atlara](https://atlara.ai) is a local-first, OpenAI-compatible AI API serving open models (DeepSeek, GLM, Qwen) plus Claude, GPT and Gemini with one key ([docs](https://cloud.atlara.ai/docs), [keys](https://cloud.atlara.ai)).
+
+```bash
+ATLARA_API_KEY=your_atlara_api_key
+# Optional overrides:
+# ATLARA_BASE_URL=https://api.atlara.ai/v1
+# LLM_ATLARA_API_KEY=...
+```
+
+Pass `--llm atlara` (and optionally `--llm_model GLM-5.3`) to scripting tools, or use it for HTML slides with `"htmlImageParams": { "provider": "atlara", "model": "DeepSeek-V4.1-Flash" }`. Model ids are case-sensitive.
+
 #### (Optional) Local usage tracking
 
 ```bash
