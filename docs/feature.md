@@ -229,6 +229,8 @@ Add captions to videos with customizable language and styles.
 
 - `lang`: 字幕の言語 / Caption language (optional)
 - `styles`: CSSスタイル配列 / CSS styles array
+- `captionSplit`: Set to `"estimate"` to split captions with estimated timing.
+- `textSplit`: Use `{ "type": "delimiters", "delimiters": [". ", "? ", "! "] }` with `captionSplit: "estimate"` to split on complete strings. Delimiters stay attached to the preceding segment, and surrounding whitespace is trimmed. Empty delimiters are ignored.
 
 グローバル設定とBeat個別設定の両方が可能。
 

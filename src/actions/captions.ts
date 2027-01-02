@@ -13,7 +13,7 @@ const vanillaAgents = agents.default ?? agents;
 const defaultDelimiters = ["。", "？", "！", ".", "?", "!"];
 
 // Split text by delimiters while keeping delimiters attached to the preceding text
-const splitTextByDelimiters = (text: string, delimiters: string[]): string[] => {
+export const splitTextByDelimiters = (text: string, delimiters: string[]): string[] => {
   if (!text || delimiters.length === 0) {
     return [text];
   }
@@ -21,7 +21,7 @@ const splitTextByDelimiters = (text: string, delimiters: string[]): string[] => 
   const { segments, current } = [...text].reduce(
     (acc, char) => {
       const newCurrent = acc.current + char;
-      if (delimiters.includes(char)) {
+      if (delimiters.some((delimiter) => delimiter.length > 0 && newCurrent.endsWith(delimiter))) {
         const trimmed = newCurrent.trim();
         return {
           segments: trimmed ? [...acc.segments, trimmed] : acc.segments,
