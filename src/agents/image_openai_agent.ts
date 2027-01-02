@@ -2,9 +2,17 @@ import fs from "fs";
 import path from "path";
 import { AgentFunction, AgentFunctionInfo, GraphAILogger } from "graphai";
 import { toFile, AuthenticationError, RateLimitError, APIError } from "openai";
-import { createOpenAIClient } from "../utils/openai_client.js";
+import { createOpenAIClient, isOpenAIEndpoint } from "../utils/openai_client.js";
 import { safeFetch, FETCH_DOWNLOAD_TIMEOUT_MS } from "../utils/fetch.js";
-import { provider2ImageAgent, gptImages, gptImageQuality, deprecatedOpenAIImageModelHints, type DeprecatedOpenAIImageModel } from "../types/provider2agent.js";
+import {
+  provider2ImageAgent,
+  isGptImageModel,
+  gptImageQuality,
+  deprecatedOpenAIImageModelHints,
+  retiredGptImageModelHints,
+  type DeprecatedOpenAIImageModel,
+  type RetiredGptImageModel,
+} from "../types/provider2agent.js";
 import {
   apiKeyMissingError,
   agentGenerationError,
@@ -21,9 +29,18 @@ import type { AgentUsage } from "../types/usage.js";
 
 const isDeprecatedOpenAIImageModel = (model: string): model is DeprecatedOpenAIImageModel => model in deprecatedOpenAIImageModelHints;
 
-export const buildDeprecatedModelMessage = (model: string): string | null => {
-  if (!isDeprecatedOpenAIImageModel(model)) return null;
-  return `OpenAI image model "${model}" is no longer available. ${deprecatedOpenAIImageModelHints[model]}`;
+const isRetiredGptImageModel = (model: string): model is RetiredGptImageModel => model in retiredGptImageModelHints;
+
+const deprecatedModelHint = (model: string, baseURL: string): string | null => {
+  if (isDeprecatedOpenAIImageModel(model)) return deprecatedOpenAIImageModelHints[model];
+  // A custom endpoint (Azure, a gateway) may still serve what OpenAI itself has shut down.
+  if (isOpenAIEndpoint(baseURL) && isRetiredGptImageModel(model)) return retiredGptImageModelHints[model];
+  return null;
+};
+
+export const buildDeprecatedModelMessage = (model: string, baseURL: string): string | null => {
+  const hint = deprecatedModelHint(model, baseURL);
+  return hint && `OpenAI image model "${model}" is no longer available. ${hint}`;
 };
 
 // https://platform.openai.com/docs/guides/image-generation
@@ -41,15 +58,16 @@ export const imageOpenaiAgent: AgentFunction<OpenAIImageAgentParams, AgentBuffer
     });
   }
   const model = params.model ?? provider2ImageAgent["openai"].defaultModel;
-  const deprecatedMessage = buildDeprecatedModelMessage(model);
+  const openai = createOpenAIClient({ apiKey, baseURL, apiVersion });
+  // The client's own URL, because the SDK falls back to OPENAI_BASE_URL when none is configured.
+  const deprecatedMessage = buildDeprecatedModelMessage(model, openai.baseURL);
   if (deprecatedMessage) {
     throw new Error(deprecatedMessage, {
       cause: agentGenerationError("imageOpenaiAgent", imageAction, unsupportedModelTarget),
     });
   }
-  const openai = createOpenAIClient({ apiKey, baseURL, apiVersion });
   const size = (() => {
-    if (gptImages.includes(model)) {
+    if (isGptImageModel(model)) {
       if (canvasSize.width > canvasSize.height) {
         return "1536x1024";
       } else if (canvasSize.width < canvasSize.height) {
@@ -74,7 +92,7 @@ export const imageOpenaiAgent: AgentFunction<OpenAIImageAgentParams, AgentBuffer
     n: 1,
     size,
   };
-  if (gptImages.includes(model)) {
+  if (isGptImageModel(model)) {
     imageOptions.moderation = moderation || "auto";
     imageOptions.background = "opaque";
     const resolvedQuality = gptImageQuality(model, quality);

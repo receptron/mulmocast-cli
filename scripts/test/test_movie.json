@@ -12,7 +12,7 @@
   },
   "imageParams": {
     "provider": "openai",
-    "model": "gpt-image-1-mini",
+    "model": "gpt-image-2.5-flare",
     "style": "Photo realistic, cinematic style.",
     "images": {
       "optimus": {

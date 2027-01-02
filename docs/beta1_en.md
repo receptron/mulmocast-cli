@@ -52,7 +52,7 @@ We're also working on a more user-friendly app version—please stay tuned!
    ```json
    "imageParams": {
      "provider": "openai",
-     "model": "gpt-image-1"
+     "model": "gpt-image-2.5-sunburst"
    }
    ```
 

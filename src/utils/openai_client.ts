@@ -25,6 +25,11 @@ export const isAzureEndpoint = (baseURL: string | undefined): boolean => {
   }
 };
 
+const OPENAI_API_HOST = /(^|\.)api\.openai\.com$/;
+
+/** True for OpenAI's own API, including regional hosts such as eu.api.openai.com */
+export const isOpenAIEndpoint = (baseURL: string): boolean => URL.canParse(baseURL) && OPENAI_API_HOST.test(new URL(baseURL).hostname);
+
 /**
  * Creates an OpenAI or AzureOpenAI client based on the baseURL
  * - If baseURL contains ".openai.azure.com", returns AzureOpenAI client
