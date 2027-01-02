@@ -1,6 +1,7 @@
 // node & browser
 
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+export const VOIGHT_BASE_URL = "https://gateway.voight.xyz/v1";
 
 export const provider2TTSAgent = {
   openai: {
@@ -643,6 +644,16 @@ export const provider2LLMAgent = {
       "google/gemini-3.8-flash",
     ],
   },
+  voight: {
+    agentName: "voightAgent",
+    defaultModel: "qwen/qwen4-35b-a3b",
+    keyName: "VOIGHT_API_KEY",
+    baseURLKeyName: "VOIGHT_BASE_URL",
+    defaultBaseURL: VOIGHT_BASE_URL,
+    // Reasoning counts toward this limit: with 8192, qwen3.8-27b can stop in the middle of an HTML slide.
+    max_tokens: 16384,
+    models: ["qwen/qwen4-35b-a3b", "qwen/qwen3.8-27b", "z-ai/glm-5.4", "z-ai/glm-5.3-flash", "mistralai/mistral-5-nano"],
+  },
   mock: {
     agentName: "mediaMockAgent",
     defaultModel: "mock",
@@ -672,7 +683,7 @@ export const defaultProviders: {
 export const llm = Object.keys(provider2LLMAgent) as (keyof typeof provider2LLMAgent)[];
 export type LLM = keyof typeof provider2LLMAgent;
 
-export const htmlLLMProvider = ["openai", "anthropic", "openrouter", "mock"];
+export const htmlLLMProvider = ["openai", "anthropic", "openrouter", "voight", "mock"];
 
 // Provider name literals. Compare via these identifiers (e.g. provider === ProviderName.Replicate)
 // instead of raw strings.

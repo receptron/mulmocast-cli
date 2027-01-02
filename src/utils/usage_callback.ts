@@ -10,6 +10,7 @@ import type { AgentUsage, UsageCollectorAPI } from "../types/usage.js";
 const LLM_AGENT_TO_PROVIDER: Record<string, string> = {
   openAIAgent: "openai",
   openRouterAgent: "openrouter",
+  voightAgent: "voight",
   geminiAgent: "google",
   anthropicAgent: "anthropic",
   groqAgent: "groq",
