@@ -7,6 +7,8 @@ import yauzl, { type Entry, type ZipFile } from "yauzl";
 import { ZipBuilder } from "../../src/utils/zip.js";
 import { trackedTmpDirs } from "../tmp_dirs.js";
 
+const DEFLATE = 8;
+
 const makeTmpDir = trackedTmpDirs("mulmo-zip-");
 
 const openZip = (zipPath: string) =>
@@ -15,24 +17,38 @@ const openZip = (zipPath: string) =>
 const readEntry = (zip: ZipFile, entry: Entry) =>
   new Promise<Buffer>((resolve, reject) => zip.openReadStream(entry, (err, stream) => (err ? reject(err) : buffer(stream).then(resolve, reject))));
 
-const readZip = async (zipPath: string): Promise<[string, string][]> => {
+interface ZipEntry {
+  name: string;
+  body: string;
+  mode: number;
+  compressionMethod: number;
+}
+
+const readZip = async (zipPath: string): Promise<ZipEntry[]> => {
   const zip = await openZip(zipPath);
-  const contents: [string, string][] = [];
+  const entries: ZipEntry[] = [];
   return new Promise((resolve, reject) => {
     zip.on("error", reject);
-    zip.on("end", () => resolve(contents));
-    zip.on("entry", async (entry: Entry) => {
-      const body = entry.fileName.endsWith("/") ? "" : (await readEntry(zip, entry)).toString("utf8");
-      contents.push([entry.fileName, body]);
-      zip.readEntry();
+    zip.on("end", () => resolve(entries));
+    zip.on("entry", (entry: Entry) => {
+      readEntry(zip, entry).then((body) => {
+        entries.push({
+          name: entry.fileName,
+          body: body.toString("utf8"),
+          mode: entry.externalFileAttributes >>> 16,
+          compressionMethod: entry.compressionMethod,
+        });
+        zip.readEntry();
+      }, reject);
     });
     zip.readEntry();
   });
 };
 
+const namesAndBodies = (entries: ZipEntry[]) => entries.map(({ name, body }) => [name, body]);
+
 const writeFile = (dir: string, name: string, body: string) => {
   const filePath = path.join(dir, name);
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, body);
   return filePath;
 };
@@ -41,42 +57,47 @@ test("ZipBuilder keeps files in the order they were added, under their names", a
   const dir = makeTmpDir();
   const zipPath = path.join(dir, "out.zip");
   const zipper = new ZipBuilder(zipPath);
-  zipper.addFile(writeFile(dir, "src/large.txt", "x".repeat(300_000)));
-  zipper.addFile(writeFile(dir, "src/音声.mp3", "audio"), "声.mp3");
-  zipper.addFiles([writeFile(dir, "src/empty.txt", ""), { path: writeFile(dir, "src/a.txt", "a"), name: "renamed.txt" }]);
-  zipper.addContent("text", "text.json");
-  zipper.addContent(Buffer.from("bytes"), "bytes.bin");
+  zipper.addFile(writeFile(dir, "large.txt", "x".repeat(300_000)));
+  zipper.addFile(writeFile(dir, "音声.mp3", "audio"), "声.mp3");
+  zipper.addFile(writeFile(dir, "empty.txt", ""));
+  zipper.addFile(path.join(dir, "音声.mp3"), "声.mp3");
 
   assert.strictEqual(await zipper.finalize(), zipPath);
-  assert.deepStrictEqual(await readZip(zipPath), [
+  assert.deepStrictEqual(namesAndBodies(await readZip(zipPath)), [
     ["large.txt", "x".repeat(300_000)],
     ["声.mp3", "audio"],
     ["empty.txt", ""],
-    ["renamed.txt", "a"],
-    ["text.json", "text"],
-    ["bytes.bin", "bytes"],
+    ["声.mp3", "audio"],
   ]);
 });
 
-test("ZipBuilder.addDirectory keeps nested, hidden and empty folders", async () => {
+test("ZipBuilder compresses, and keeps the file mode", { skip: process.platform === "win32" }, async () => {
   const dir = makeTmpDir();
-  writeFile(dir, "tree/top.txt", "top");
-  writeFile(dir, "tree/.hidden", "hidden");
-  writeFile(dir, "tree/nested/deep.txt", "deep");
-  fs.mkdirSync(path.join(dir, "tree/empty"));
-  const zipPath = path.join(dir, "out.zip");
-  const zipper = new ZipBuilder(zipPath);
-  zipper.addDirectory(path.join(dir, "tree"), "dest");
-  await zipper.finalize();
+  const source = writeFile(dir, "a.txt", "a".repeat(10_000));
+  fs.chmodSync(source, 0o640);
+  const zipper = new ZipBuilder(path.join(dir, "out.zip"));
+  zipper.addFile(source);
+  const [entry] = await readZip(await zipper.finalize());
+  assert.strictEqual(entry.mode, 0o100640);
+  assert.strictEqual(entry.compressionMethod, DEFLATE);
+});
 
-  const entries = (await readZip(zipPath)).sort(([left], [right]) => (left < right ? -1 : 1));
-  assert.deepStrictEqual(entries, [
-    ["dest/.hidden", "hidden"],
-    ["dest/empty/", ""],
-    ["dest/nested/", ""],
-    ["dest/nested/deep.txt", "deep"],
-    ["dest/top.txt", "top"],
-  ]);
+test("ZipBuilder stores what a symbolic link points to", { skip: process.platform === "win32" }, async () => {
+  const dir = makeTmpDir();
+  fs.symlinkSync(writeFile(dir, "target.txt", "target"), path.join(dir, "link.txt"));
+  const zipper = new ZipBuilder(path.join(dir, "out.zip"));
+  zipper.addFile(path.join(dir, "link.txt"));
+  const [entry] = await readZip(await zipper.finalize());
+  assert.deepStrictEqual([entry.name, entry.body, entry.mode & 0o170000], ["link.txt", "target", 0o100000]);
+});
+
+test("ZipBuilder accepts a file dated before 1970", async () => {
+  const dir = makeTmpDir();
+  const source = writeFile(dir, "old.txt", "old");
+  fs.utimesSync(source, -100, -100);
+  const zipper = new ZipBuilder(path.join(dir, "out.zip"));
+  zipper.addFile(source);
+  assert.deepStrictEqual(namesAndBodies(await readZip(await zipper.finalize())), [["old.txt", "old"]]);
 });
 
 test("ZipBuilder with nothing added still writes a readable archive", async () => {
@@ -85,28 +106,28 @@ test("ZipBuilder with nothing added still writes a readable archive", async () =
   assert.deepStrictEqual(await readZip(zipPath), []);
 });
 
-test("ZipBuilder refuses missing sources and any use after finalize", async () => {
+test("ZipBuilder refuses a missing source and any use after finalize", async () => {
   const dir = makeTmpDir();
-  const source = writeFile(dir, "a.txt", "a");
   const zipper = new ZipBuilder(path.join(dir, "out.zip"));
   assert.throws(() => zipper.addFile(path.join(dir, "missing.txt")), /File not found/);
-  assert.throws(() => zipper.addDirectory(path.join(dir, "missing")), /Directory not found/);
   await zipper.finalize();
-  assert.throws(() => zipper.addFile(source), /after finalize/);
-  assert.throws(() => zipper.addDirectory(dir), /after finalize/);
-  assert.throws(() => zipper.addContent("a", "a.txt"), /after finalize/);
+  assert.throws(() => zipper.addFile(dir), /after finalize/);
   await assert.rejects(zipper.finalize(), /already been finalized/);
 });
 
-test("ZipBuilder.finalize rejects when a source disappears or the output cannot be written", async () => {
+test("ZipBuilder.finalize rejects when the archive cannot be made", async () => {
   const dir = makeTmpDir();
   const source = writeFile(dir, "a.txt", "a");
-  const vanished = new ZipBuilder(path.join(dir, "out.zip"));
-  vanished.addFile(source);
+  const build = (outputPath: string, filePath: string, nameInZip?: string) => {
+    const zipper = new ZipBuilder(path.join(dir, outputPath));
+    zipper.addFile(filePath, nameInZip);
+    return zipper;
+  };
+  await assert.rejects(build("no-such-folder/out.zip", source).finalize(), { code: "ENOENT" });
+  await assert.rejects(build("out.zip", dir).finalize(), /not a file/);
+  await assert.rejects(build("out.zip", source, "../a.txt").finalize(), /invalid relative path/);
+
+  const vanished = build("out.zip", source);
   fs.rmSync(source);
   await assert.rejects(vanished.finalize(), { code: "ENOENT" });
-
-  const unwritable = new ZipBuilder(path.join(dir, "no-such-folder", "out.zip"));
-  unwritable.addContent("a", "a.txt");
-  await assert.rejects(unwritable.finalize(), { code: "ENOENT" });
 });
