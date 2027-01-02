@@ -6,7 +6,7 @@
        describes the output. Neither applies to a type-only pass over the tests. */
     "rootDir": ".",
     "declaration": false,
-    "types": ["archiver", "jsdom", "yargs", "node"]
+    "types": ["jsdom", "yargs", "node"]
   },
   "include": ["test/**/*.ts"],
   "exclude": ["node_modules", "lib"]

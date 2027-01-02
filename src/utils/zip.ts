@@ -1,6 +1,47 @@
 import fs from "fs";
-import { ZipArchive, ArchiverError } from "archiver";
 import path from "path";
+import { pipeline } from "stream/promises";
+import { ZipFile } from "yazl";
+
+// DOS timestamps, because yazl's default format crashes on a file dated before 1970.
+const ZIP_OPTIONS = { compressionLevel: 9, forceDosTimestamp: true };
+
+interface SourceFile {
+  filePath: string;
+  nameInZip: string;
+}
+
+const readSource = async (file: SourceFile) => {
+  const stats = await fs.promises.stat(file.filePath);
+  if (!stats.isFile()) {
+    throw new Error(`Not a file: ${file.filePath}`);
+  }
+  return { ...file, stats };
+};
+
+const writeZip = async (sources: Awaited<ReturnType<typeof readSource>>[], outputPath: string) => {
+  const zip = new ZipFile();
+  const failure = new AbortController();
+  const fail = (err: Error) => failure.abort(err);
+  zip.on("error", fail);
+
+  // yazl never closes a reader when the archive fails, so this keeps hold of the open one.
+  let reader: fs.ReadStream | undefined;
+  try {
+    sources.forEach(({ filePath, nameInZip, stats: { size, mtime, mode } }) => {
+      zip.addReadStreamLazy(nameInZip, { ...ZIP_OPTIONS, size, mtime, mode }, (callback) => {
+        reader = fs.createReadStream(filePath).on("error", fail);
+        callback(null, reader);
+      });
+    });
+    zip.end();
+    await pipeline(zip.outputStream, fs.createWriteStream(outputPath), { signal: failure.signal });
+  } catch (err) {
+    throw failure.signal.aborted ? failure.signal.reason : err;
+  } finally {
+    reader?.destroy();
+  }
+};
 
 /**
  * Promise-based ZIP archive builder
@@ -12,32 +53,12 @@ import path from "path";
  * await zipper.finalize();
  */
 export class ZipBuilder {
-  private archive: ZipArchive;
-  private output: fs.WriteStream;
+  private files: SourceFile[] = [];
   private outputPath: string;
   private finalized = false;
 
   constructor(outputPath: string) {
     this.outputPath = outputPath;
-    this.output = fs.createWriteStream(outputPath);
-    this.archive = new ZipArchive({
-      zlib: { level: 9 }, // Maximum compression level
-    });
-
-    // Pipe archive data to the file
-    this.archive.pipe(this.output);
-
-    // Error handling
-    this.archive.on("error", (err: Error) => {
-      throw err;
-    });
-
-    this.archive.on("warning", (err: ArchiverError) => {
-      if (err.code !== "ENOENT") {
-        throw err;
-      }
-      // console.warn("ZIP warning:", err);
-    });
   }
 
   /**
@@ -54,57 +75,11 @@ export class ZipBuilder {
       throw new Error(`File not found: ${filePath}`);
     }
 
-    const name = nameInZip ?? path.basename(filePath);
-    this.archive.file(filePath, { name });
+    this.files.push({ filePath, nameInZip: nameInZip ?? path.basename(filePath) });
   }
 
   /**
-   * Add multiple files to the archive
-   * @param files - Array of file paths or objects with path and name
-   */
-  addFiles(files: Array<string | { path: string; name?: string }>): void {
-    files.forEach((file) => {
-      if (typeof file === "string") {
-        this.addFile(file);
-      } else {
-        this.addFile(file.path, file.name);
-      }
-    });
-  }
-
-  /**
-   * Add a directory to the archive
-   * @param dirPath - Path to the directory to add
-   * @param destPath - Optional destination path inside the ZIP
-   */
-  addDirectory(dirPath: string, destPath?: string): void {
-    if (this.finalized) {
-      throw new Error("Cannot add directory after finalize() has been called");
-    }
-
-    if (!fs.existsSync(dirPath)) {
-      throw new Error(`Directory not found: ${dirPath}`);
-    }
-
-    const dest = destPath ?? path.basename(dirPath);
-    this.archive.directory(dirPath, dest);
-  }
-
-  /**
-   * Add content from a string or buffer
-   * @param content - String or Buffer content
-   * @param nameInZip - Name for the file inside the ZIP
-   */
-  addContent(content: string | Buffer, nameInZip: string): void {
-    if (this.finalized) {
-      throw new Error("Cannot add content after finalize() has been called");
-    }
-
-    this.archive.append(content, { name: nameInZip });
-  }
-
-  /**
-   * Finalize the archive and return a promise that resolves when complete
+   * Write the archive and return a promise that resolves when complete
    * @returns Promise that resolves with the output file path
    */
   async finalize(): Promise<string> {
@@ -113,20 +88,9 @@ export class ZipBuilder {
     }
 
     this.finalized = true;
-
-    return new Promise((resolve, reject) => {
-      this.output.on("close", () => {
-        // const bytes = this.archive.pointer();
-        // console.log(`ZIP archive created: ${this.outputPath} (${bytes} bytes)`);
-        resolve(this.outputPath);
-      });
-
-      this.output.on("error", reject);
-      this.archive.on("error", reject);
-
-      // Finalize the archive
-      this.archive.finalize();
-    });
+    const sources = await Promise.all(this.files.map(readSource));
+    await writeZip(sources, this.outputPath);
+    return this.outputPath;
   }
 
   /**
