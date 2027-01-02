@@ -23,6 +23,7 @@ interface ZipEntry {
   body: string;
   mode: number;
   compressionMethod: number;
+  modifiedAt: Date;
 }
 
 const readZip = async (zipPath: string): Promise<ZipEntry[]> => {
@@ -38,6 +39,7 @@ const readZip = async (zipPath: string): Promise<ZipEntry[]> => {
           body: body.toString("utf8"),
           mode: entry.externalFileAttributes >>> 16,
           compressionMethod: entry.compressionMethod,
+          modifiedAt: entry.getLastModDate(),
         });
         zip.readEntry();
       }, reject);
@@ -92,7 +94,8 @@ test("ZipBuilder stores what a symbolic link points to", { skip: process.platfor
   assert.deepStrictEqual([entry.name, entry.body, entry.mode & 0o170000], ["link.txt", "target", 0o100000]);
 });
 
-test("ZipBuilder accepts a file dated before 1970", async () => {
+// Node reports such a date as one far in the future on Windows.
+test("ZipBuilder accepts a file dated before 1970", { skip: process.platform === "win32" }, async () => {
   const dir = makeTmpDir();
   const source = writeFile(dir, "old.txt", "old");
   const before1970 = new Date(-100_000);
@@ -101,6 +104,17 @@ test("ZipBuilder accepts a file dated before 1970", async () => {
   const zipper = new ZipBuilder(path.join(dir, "out.zip"));
   zipper.addFile(source);
   assert.deepStrictEqual(namesAndBodies(await readZip(await zipper.finalize())), [["old.txt", "old"]]);
+});
+
+test("ZipBuilder keeps the time a file was last changed", async () => {
+  const dir = makeTmpDir();
+  const source = writeFile(dir, "a.txt", "a");
+  const changedAt = new Date(2024, 4, 6, 7, 8, 10);
+  fs.utimesSync(source, changedAt, changedAt);
+  const zipper = new ZipBuilder(path.join(dir, "out.zip"));
+  zipper.addFile(source);
+  const [entry] = await readZip(await zipper.finalize());
+  assert.deepStrictEqual(entry.modifiedAt, changedAt);
 });
 
 test("ZipBuilder with nothing added still writes a readable archive", async () => {
@@ -153,4 +167,28 @@ test("ZipBuilder.finalize closes the source it was reading when the archive fail
   const readers = opened.mock.calls.map(({ result }) => result);
   assert.strictEqual(readers.length, 2);
   assert.ok(readers.every((reader) => reader?.destroyed));
+});
+
+test("ZipBuilder.finalize rejects when a source fails or changes size while it is read", { timeout: 10_000 }, async (t) => {
+  const dir = makeTmpDir();
+  const source = path.join(dir, "large.bin");
+  const openReader = fs.createReadStream;
+  const finalizeWith = async (onFirstChunk: (reader: fs.ReadStream) => void) => {
+    fs.writeFileSync(source, randomBytes(1024 * 1024));
+    const opened = t.mock.method(fs, "createReadStream", (filePath: string) => {
+      const reader = openReader(filePath);
+      return reader.once("data", () => onFirstChunk(reader));
+    });
+    const zipper = new ZipBuilder(path.join(dir, "out.zip"));
+    zipper.addFile(source);
+    await zipper.finalize().finally(() => opened.mock.restore());
+  };
+  await assert.rejects(
+    finalizeWith((reader) => reader.destroy(new Error("disk failed"))),
+    /disk failed/,
+  );
+  await assert.rejects(
+    finalizeWith(() => fs.truncateSync(source, 10)),
+    /unexpected number of bytes/,
+  );
 });
